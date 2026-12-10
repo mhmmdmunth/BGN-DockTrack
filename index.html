@@ -406,6 +406,9 @@
             <button id="btnSaveGasUrl" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition whitespace-nowrap">
               Simpan &amp; Sinkronkan
             </button>
+            <button id="btnPushAllToSheet" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-600 hover:bg-sky-700 text-white transition whitespace-nowrap">
+              Kirim Data ke Sheet
+            </button>
             <button id="btnResetDemo" type="button" class="px-4 py-2 rounded-lg text-sm font-medium bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition whitespace-nowrap">
               Reset Data Awal
             </button>
@@ -1051,12 +1054,18 @@ function doPost(e) {
       }
       if (!state.gasUrl) return;
       try {
-        await fetch(state.gasUrl, {
+        const res = await fetch(state.gasUrl, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'upsert', invoice })
         });
-        showToast('Tersimpan ke lokal & Google Sheets.');
+        const json = await res.json();
+        if (json && json.ok) {
+          showToast('Tersimpan ke lokal & Google Sheets.');
+        } else {
+          showToast('Google Sheets merespon error: ' + (json && json.error ? json.error : 'Periksa deploy New version di Apps Script.'));
+        }
       } catch (err) {
         showToast('Tersimpan lokal, gagal kirim ke Google Sheets: ' + err.message);
       }
@@ -1072,14 +1081,21 @@ function doPost(e) {
       }
       if (!state.gasUrl) return;
       try {
-        await fetch(state.gasUrl, {
+        showToast('Mengirim ' + invoices.length + ' data ke Google Sheets...');
+        const res = await fetch(state.gasUrl, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'bulkReplace', invoices })
         });
-        showToast('Seluruh data import berhasil dikirim ke Google Sheets.');
+        const json = await res.json();
+        if (json && json.ok) {
+          showToast('Berhasil! ' + (json.count || invoices.length) + ' data masuk ke Google Sheets.');
+        } else {
+          showToast('Gagal simpan ke Google Sheets: ' + (json && json.error ? json.error : 'Pastikan Code.gs sudah pakai versi terbaru & New version.'));
+        }
       } catch (err) {
-        showToast('Data dimuat lokal, gagal sync bulk ke Google Sheets: ' + err.message);
+        showToast('Data dimuat lokal, gagal sync ke Google Sheets: ' + err.message);
       }
     }
 
@@ -1839,6 +1855,14 @@ function doPost(e) {
         if (url) syncFromGoogleSheets();
         else showToast('URL dihapus. Kembali ke mode lokal.');
       });
+      document.getElementById('btnPushAllToSheet').addEventListener('click', () => {
+        if (!state.gasUrl && !isAppsScriptEnv()) {
+          showToast('Isi URL Web App Google Apps Script terlebih dahulu.');
+          return;
+        }
+        pushBulkToGoogleSheets(state.invoices);
+      });
+
       document.getElementById('btnSaveSheetUrl').addEventListener('click', () => {
         const sUrl = document.getElementById('sheetUrlInput').value.trim();
         if (sUrl && !sUrl.startsWith('https://')) { showToast('Link harus dimulai dengan https://'); return; }
