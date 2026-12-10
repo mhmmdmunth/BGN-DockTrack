@@ -774,9 +774,7 @@ function doPost(e) {
         state.gasUrl = savedUrl;
         state.sheetUrl = savedSheetUrl;
         state.invoices = savedInv ? JSON.parse(savedInv) : [...DEFAULT_INVOICES];
-        if (savedRole === 'admin' || savedRole === 'guest') {
-          state.role = savedRole;
-        }
+        state.role = savedRole === 'admin' ? 'admin' : null;
       } catch (e) {
         state.invoices = [...DEFAULT_INVOICES];
       }
@@ -1902,7 +1900,6 @@ function doPost(e) {
         state.role = 'guest';
         state.activeTab = 'subcon';
         state.activeSubcont = guestCode || 'ALL';
-        try { localStorage.setItem('subcontrack_v4_role', 'guest'); } catch (err) {}
         applyAuthUI();
         renderAll();
         showToast(guestCode ? `Masuk sebagai Tamu (${guestCode}).` : 'Masuk sebagai Tamu (Semua Subcont).');
