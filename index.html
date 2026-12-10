@@ -322,10 +322,6 @@
           </div>
         </div>
 
-        <!-- Dynamic Quick Subcont Chips (Synced with Admin Data) -->
-        <div id="quickVendorChips" class="mt-4 pt-3 border-t border-slate-700/80 flex items-center gap-1.5 flex-wrap text-xs">
-          <span class="text-slate-400">Pilihan cepat:</span>
-        </div>
       </div>
 
       <!-- Subcontractor Active Dashboard -->
@@ -1497,20 +1493,6 @@ function doPost(e) {
       select.value = (code === 'ALL' || allVendors.includes(code)) ? code : 'ALL';
       document.getElementById('subconCodeInput').value = code === 'ALL' ? '' : code;
 
-      // Render dynamic quick chips matching Admin's current subcont list
-      const chipsContainer = document.getElementById('quickVendorChips');
-      const chipBtnClass = (active) => active
-        ? 'quick-vendor-btn px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition'
-        : 'quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition';
-      chipsContainer.innerHTML = `<span class="text-slate-400 mr-1">Pilihan cepat:</span>` +
-        `<button type="button" data-vendor-code="ALL" class="${chipBtnClass(code === 'ALL')}">Semua Subcont</button>` +
-        allVendors.map(v => `<button type="button" data-vendor-code="${escapeHtml(v)}" class="${chipBtnClass(code === v)}">${escapeHtml(v)}</button>`).join('');
-      chipsContainer.querySelectorAll('.quick-vendor-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.activeSubcont = btn.getAttribute('data-vendor-code');
-          renderSubconPortal();
-        });
-      });
 
       const list = code === 'ALL'
         ? state.invoices
