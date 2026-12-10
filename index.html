@@ -439,7 +439,6 @@
               <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">projectName</span>
               <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">finishDate</span>
               <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">subcont</span>
-              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">checked</span>
               <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">remarks</span>
               <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">dateIn</span>
               <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">dateOut</span>
@@ -531,12 +530,8 @@
 
         <!-- PPC Dates -->
         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-          <div class="flex items-center justify-between">
+          <div>
             <span class="text-xs font-bold text-slate-700">Tracking PPC</span>
-            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
-              <input id="formChecked" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-              Sudah Cek (&check;)
-            </label>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -646,7 +641,7 @@
     const GAS_CODE_TEMPLATE = `// Tempel kode ini di file Code.gs (Google Sheets > Extensions > Apps Script)
 const SHEET_NAME = 'Invoices';
 const HEADERS = [
-  'id', 'noProject', 'projectName', 'finishDate', 'subcont', 'checked',
+  'id', 'noProject', 'projectName', 'finishDate', 'subcont',
   'remarks', 'dateIn', 'dateOut', 'durasi', 'revDateIn', 'revDateOut',
   'revDurasi', 'noInvoice', 'posisi', 'status', 'notes', 'updatedAt'
 ];
@@ -763,22 +758,22 @@ function doPost(e) {
 
     // ==================== INITIAL DATA (Sesuai SS & Excel) ====================
     const DEFAULT_INVOICES = [
-      { id: 'INV-01', noProject: 'F-045', projectName: 'RMN 383', finishDate: '26 Agt 26', subcont: 'MJP', checked: true, remarks: 'Mechanical', dateIn: '2026-09-02', dateOut: '2026-09-05', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'PL', notes: 'Posisi di PL', updatedAt: '2026-12-09' },
-      { id: 'INV-02', noProject: 'F-048', projectName: 'SPB LAMPAN', finishDate: '6 Sept 26', subcont: 'BFB', checked: true, remarks: 'Mechanical', dateIn: '2026-09-12', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Revisi / Kurang Dokumen', pic: 'PPC', notes: '(-lembar PO)', updatedAt: '2026-12-09' },
-      { id: 'INV-03', noProject: 'F-050', projectName: 'MBP 1503', finishDate: '7 Sep 26', subcont: 'MSBA', checked: true, remarks: 'Replating', dateIn: '2026-09-15', dateOut: '2026-09-18', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'Procurement', status: 'PO Tambahan', pic: 'Procurement', notes: '(di procurement)', updatedAt: '2026-12-09' },
-      { id: 'INV-04', noProject: 'F-055', projectName: 'TB MBP 3211', finishDate: '5 Okt 26', subcont: 'BPA', checked: true, remarks: 'Blast & Paint', dateIn: '2026-12-04', dateOut: '2026-12-09', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'Mas Rian', notes: 'Keluar dari ppc (9/12)', updatedAt: '2026-12-09' },
-      { id: 'INV-05', noProject: 'F-058', projectName: 'TB HBI 02', finishDate: '24 Okt 26', subcont: 'MBB', checked: true, remarks: 'Steelwork', dateIn: '2026-11-01', dateOut: '2026-11-04', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
-      { id: 'INV-06', noProject: 'F-059', projectName: 'TB MBP 3226', finishDate: '24 Okt 26', subcont: 'BPA', checked: true, remarks: 'Blast & Paint', dateIn: '2026-11-02', dateOut: '2026-11-05', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
-      { id: 'INV-07', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'MSM', checked: true, remarks: 'Replating', dateIn: '2026-11-04', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'PR Tambahan / Annual budget', pic: 'PPC', notes: 'PR Tambahan (Add Budget)', updatedAt: '2026-12-09' },
-      { id: 'INV-08', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'GMT', checked: true, remarks: 'Blast & Paint', dateIn: '2026-11-04', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'PR Tambahan / Annual budget', pic: 'PPC', notes: 'PR Tambahan (Add Budget)', updatedAt: '2026-12-09' },
-      { id: 'INV-09', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'ALFA', checked: true, remarks: 'Replating', dateIn: '2026-11-05', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'PR Tambahan / Annual budget', pic: 'PPC', notes: 'PR Tambahan (Add Budget)', updatedAt: '2026-12-09' },
-      { id: 'INV-10', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'BPA', checked: true, remarks: 'Carpentry', dateIn: '2026-11-05', dateOut: '2026-11-07', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
-      { id: 'INV-11', noProject: 'F-061', projectName: 'TB TEGUH', finishDate: '10 Nov 26', subcont: 'SSB', checked: true, remarks: 'Steelwork', dateIn: '2026-12-05', dateOut: '2026-12-09', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'Mas Rian', notes: 'Keluar dari ppc (9/12)', updatedAt: '2026-12-09' },
-      { id: 'INV-12', noProject: 'F-061', projectName: 'TB TEGUH', finishDate: '10 Nov 26', subcont: 'JL', checked: true, remarks: 'Electrical', dateIn: '2026-12-05', dateOut: '2026-12-09', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'Mas Rian', notes: 'Keluar dari ppc (9/12)', updatedAt: '2026-12-09' },
-      { id: 'INV-13', noProject: 'F-066', projectName: 'STAR MARINE 3002', finishDate: '22 Nov 26', subcont: 'SSB', checked: true, remarks: 'Replating', dateIn: '2026-11-26', dateOut: '', durasi: '', revDateIn: '2026-12-02', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Revisi / Kurang Dokumen', pic: 'PPC', notes: 'Revisi format invoice', updatedAt: '2026-12-09' },
-      { id: 'INV-14', noProject: 'F-066', projectName: 'STAR MARINE 3002', finishDate: '22 Nov 26', subcont: 'MBB', checked: true, remarks: 'Steelwork', dateIn: '2026-11-27', dateOut: '2026-11-30', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
-      { id: 'INV-15', noProject: 'F-065', projectName: 'BG GSL 16', finishDate: '', subcont: 'MBB', checked: true, remarks: 'Replating', dateIn: '2026-11-12', dateOut: '2026-11-17', durasi: 3, revDateIn: '2026-11-25', revDateOut: '2026-11-25', revDurasi: 0, noInvoice: '004/BAST/PT-MBB/XI/2026', posisi: 'Receptionist', status: 'Selesai / Close', pic: 'Receptionist', notes: 'Selesai verifikasi & revisi', updatedAt: '2026-11-25' },
-      { id: 'INV-16', noProject: 'F-063', projectName: 'TB MBP 3212', finishDate: '', subcont: 'STE', checked: true, remarks: 'Mechanical', dateIn: '2026-11-26', dateOut: '2026-12-02', durasi: 4, revDateIn: '2026-12-07', revDateOut: '', revDurasi: '', noInvoice: '018/INV/STE/XI/2026', posisi: 'PPC', status: 'Revisi / Kurang Dokumen', pic: 'PPC', notes: 'Revisi masuk 07/12', updatedAt: '2026-12-07' }
+      { id: 'INV-01', noProject: 'F-045', projectName: 'RMN 383', finishDate: '26 Agt 26', subcont: 'MJP', remarks: 'Mechanical', dateIn: '2026-09-02', dateOut: '2026-09-05', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'PL', notes: 'Posisi di PL', updatedAt: '2026-12-09' },
+      { id: 'INV-02', noProject: 'F-048', projectName: 'SPB LAMPAN', finishDate: '6 Sept 26', subcont: 'BFB', remarks: 'Mechanical', dateIn: '2026-09-12', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Revisi / Kurang Dokumen', pic: 'PPC', notes: '(-lembar PO)', updatedAt: '2026-12-09' },
+      { id: 'INV-03', noProject: 'F-050', projectName: 'MBP 1503', finishDate: '7 Sep 26', subcont: 'MSBA', remarks: 'Replating', dateIn: '2026-09-15', dateOut: '2026-09-18', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'Procurement', status: 'PO Tambahan', pic: 'Procurement', notes: '(di procurement)', updatedAt: '2026-12-09' },
+      { id: 'INV-04', noProject: 'F-055', projectName: 'TB MBP 3211', finishDate: '5 Okt 26', subcont: 'BPA', remarks: 'Blast & Paint', dateIn: '2026-12-04', dateOut: '2026-12-09', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'Mas Rian', notes: 'Keluar dari ppc (9/12)', updatedAt: '2026-12-09' },
+      { id: 'INV-05', noProject: 'F-058', projectName: 'TB HBI 02', finishDate: '24 Okt 26', subcont: 'MBB', remarks: 'Steelwork', dateIn: '2026-11-01', dateOut: '2026-11-04', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
+      { id: 'INV-06', noProject: 'F-059', projectName: 'TB MBP 3226', finishDate: '24 Okt 26', subcont: 'BPA', remarks: 'Blast & Paint', dateIn: '2026-11-02', dateOut: '2026-11-05', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
+      { id: 'INV-07', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'MSM', remarks: 'Replating', dateIn: '2026-11-04', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'PR Tambahan / Annual budget', pic: 'PPC', notes: 'PR Tambahan (Add Budget)', updatedAt: '2026-12-09' },
+      { id: 'INV-08', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'GMT', remarks: 'Blast & Paint', dateIn: '2026-11-04', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'PR Tambahan / Annual budget', pic: 'PPC', notes: 'PR Tambahan (Add Budget)', updatedAt: '2026-12-09' },
+      { id: 'INV-09', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'ALFA', remarks: 'Replating', dateIn: '2026-11-05', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'PR Tambahan / Annual budget', pic: 'PPC', notes: 'PR Tambahan (Add Budget)', updatedAt: '2026-12-09' },
+      { id: 'INV-10', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'BPA', remarks: 'Carpentry', dateIn: '2026-11-05', dateOut: '2026-11-07', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
+      { id: 'INV-11', noProject: 'F-061', projectName: 'TB TEGUH', finishDate: '10 Nov 26', subcont: 'SSB', remarks: 'Steelwork', dateIn: '2026-12-05', dateOut: '2026-12-09', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'Mas Rian', notes: 'Keluar dari ppc (9/12)', updatedAt: '2026-12-09' },
+      { id: 'INV-12', noProject: 'F-061', projectName: 'TB TEGUH', finishDate: '10 Nov 26', subcont: 'JL', remarks: 'Electrical', dateIn: '2026-12-05', dateOut: '2026-12-09', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'Mas Rian', notes: 'Keluar dari ppc (9/12)', updatedAt: '2026-12-09' },
+      { id: 'INV-13', noProject: 'F-066', projectName: 'STAR MARINE 3002', finishDate: '22 Nov 26', subcont: 'SSB', remarks: 'Replating', dateIn: '2026-11-26', dateOut: '', durasi: '', revDateIn: '2026-12-02', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Revisi / Kurang Dokumen', pic: 'PPC', notes: 'Revisi format invoice', updatedAt: '2026-12-09' },
+      { id: 'INV-14', noProject: 'F-066', projectName: 'STAR MARINE 3002', finishDate: '22 Nov 26', subcont: 'MBB', remarks: 'Steelwork', dateIn: '2026-11-27', dateOut: '2026-11-30', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
+      { id: 'INV-15', noProject: 'F-065', projectName: 'BG GSL 16', finishDate: '', subcont: 'MBB', remarks: 'Replating', dateIn: '2026-11-12', dateOut: '2026-11-17', durasi: 3, revDateIn: '2026-11-25', revDateOut: '2026-11-25', revDurasi: 0, noInvoice: '004/BAST/PT-MBB/XI/2026', posisi: 'Receptionist', status: 'Selesai / Close', pic: 'Receptionist', notes: 'Selesai verifikasi & revisi', updatedAt: '2026-11-25' },
+      { id: 'INV-16', noProject: 'F-063', projectName: 'TB MBP 3212', finishDate: '', subcont: 'STE', remarks: 'Mechanical', dateIn: '2026-11-26', dateOut: '2026-12-02', durasi: 4, revDateIn: '2026-12-07', revDateOut: '', revDurasi: '', noInvoice: '018/INV/STE/XI/2026', posisi: 'PPC', status: 'Revisi / Kurang Dokumen', pic: 'PPC', notes: 'Revisi masuk 07/12', updatedAt: '2026-12-07' }
     ];
 
     // ==================== STATE ====================
@@ -1178,7 +1173,6 @@ function doPost(e) {
                 projectName: currentProjName || 'Tanpa Nama Project',
                 finishDate: '',
                 subcont: colD.toUpperCase(),
-                checked: Boolean(r[4]),
                 remarks: r[5] ? String(r[5]).trim() : '',
                 dateIn,
                 dateOut,
@@ -1349,7 +1343,6 @@ function doPost(e) {
                       <div class="flex items-center gap-2 flex-wrap">
                         <span class="font-bold text-sm text-slate-900">${escapeHtml(inv.subcont)}</span>
                         <span class="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${escapeHtml(inv.remarks || '-')}</span>
-                        ${inv.checked ? `<span class="text-[11px] font-semibold text-emerald-600">&check; Cek</span>` : ''}
                         ${inv.noInvoice ? `<span class="text-[11px] font-mono text-slate-500">Inv: ${escapeHtml(inv.noInvoice)}</span>` : ''}
                       </div>
                       <div class="text-xs text-slate-500 flex items-center gap-2 flex-wrap">
@@ -1387,7 +1380,7 @@ function doPost(e) {
               <div class="text-[11px] text-slate-500">${escapeHtml(inv.noProject)} ${inv.finishDate ? '&bull; Fin ' + escapeHtml(inv.finishDate) : ''}</div>
             </td>
             <td class="py-2.5 px-3 align-top">
-              <div class="font-bold text-slate-900">${escapeHtml(inv.subcont)} ${inv.checked ? '<span class="text-emerald-600">&check;</span>' : ''}</div>
+              <div class="font-bold text-slate-900">${escapeHtml(inv.subcont)}</div>
               <div class="text-[11px] text-slate-500">${escapeHtml(inv.remarks)}</div>
             </td>
             <td class="py-2.5 px-3 align-top text-xs font-mono text-slate-700">${escapeHtml(inv.noInvoice || '-')}</td>
@@ -1676,7 +1669,6 @@ function doPost(e) {
       document.getElementById('formSubcont').value = (isSubconMode && state.activeSubcont !== 'ALL') ? state.activeSubcont : '';
       document.getElementById('formRemarks').value = '';
       document.getElementById('formNoInvoice').value = '';
-      document.getElementById('formChecked').checked = !isSubconMode;
       document.getElementById('formDateIn').value = new Date().toISOString().slice(0, 10);
       document.getElementById('formDateOut').value = '';
       document.getElementById('formDurasi').value = '';
@@ -1708,7 +1700,6 @@ function doPost(e) {
       document.getElementById('formSubcont').value = inv.subcont || '';
       document.getElementById('formRemarks').value = inv.remarks || '';
       document.getElementById('formNoInvoice').value = inv.noInvoice || '';
-      document.getElementById('formChecked').checked = Boolean(inv.checked);
       document.getElementById('formDateIn').value = inv.dateIn || '';
       document.getElementById('formDateOut').value = inv.dateOut || '';
       document.getElementById('formDurasi').value = inv.durasi !== undefined ? inv.durasi : '';
@@ -1737,11 +1728,11 @@ function doPost(e) {
     // ==================== EXPORT CSV ====================
     function exportCsv() {
       const rows = getFilteredInvoices();
-      const headers = ['ID', 'No Project', 'Project Name', 'Finish Date', 'Subcont', 'Cek', 'Remarks', 'Date In', 'Date Out', 'Durasi', 'Rev In', 'Rev Out', 'Rev Durasi', 'No Invoice', 'Posisi', 'Status Saat Ini', 'Catatan'];
+      const headers = ['ID', 'No Project', 'Project Name', 'Finish Date', 'Subcont', 'Remarks', 'Date In', 'Date Out', 'Durasi', 'Rev In', 'Rev Out', 'Rev Durasi', 'No Invoice', 'Posisi', 'Status Saat Ini', 'Catatan'];
       const csvLines = [headers.join(',')];
       rows.forEach(r => {
         const cols = [
-          r.id, r.noProject, r.projectName, r.finishDate, r.subcont, r.checked ? 'TRUE' : 'FALSE',
+          r.id, r.noProject, r.projectName, r.finishDate, r.subcont,
           r.remarks, r.dateIn, r.dateOut, r.durasi, r.revDateIn, r.revDateOut, r.revDurasi,
           r.noInvoice, r.posisi, r.status, r.notes
         ].map(v => `"${String(v !== undefined && v !== null ? v : '').replace(/"/g, '""')}"`);
@@ -1940,7 +1931,6 @@ function doPost(e) {
           projectName: document.getElementById('formProjectName').value.trim(),
           finishDate: document.getElementById('formFinishDate').value.trim(),
           subcont: document.getElementById('formSubcont').value.trim().toUpperCase(),
-          checked: document.getElementById('formChecked').checked,
           remarks: document.getElementById('formRemarks').value.trim(),
           dateIn: document.getElementById('formDateIn').value,
           dateOut: document.getElementById('formRevDateOut').value || document.getElementById('formDateOut').value,
