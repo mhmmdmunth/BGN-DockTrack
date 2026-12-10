@@ -174,6 +174,11 @@
             Salin Format WA
           </button>
 
+          <button id="btnOpenSheet" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            Buka Google Sheet
+          </button>
+
           <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
             <i data-lucide="download" class="w-4 h-4"></i>
             Export CSV
@@ -405,7 +410,16 @@
               Reset Data Awal
             </button>
           </div>
-          <p class="text-xs text-slate-500">URL disimpan di browser Anda. Anda juga bisa langsung menggunakan tombol <strong>Import Excel</strong> di tab Admin untuk memuat seluruh isi <code class="font-mono">invoice track.xlsx</code>.</p>
+          <div class="pt-2 border-t border-slate-200/80 space-y-2">
+            <label for="sheetUrlInput" class="block text-xs font-semibold text-slate-700">Link Google Sheet (Opsional — untuk tombol "Buka Google Sheet")</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="sheetUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../edit" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="btnSaveSheetUrl" type="button" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 hover:bg-slate-800 text-white transition whitespace-nowrap">
+                Simpan Link Sheet
+              </button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500">URL disimpan di browser Anda. Jika <code class="font-mono">Code.gs</code> sudah versi terbaru, link Google Sheet juga otomatis terdeteksi saat sinkronisasi.</p>
         </div>
 
         <!-- Step-by-Step Guide -->
@@ -648,8 +662,9 @@ function getOrCreateSheet() {
 function doGet(e) {
   if (e && e.parameter && e.parameter.api === '1') {
     const data = apiGetInvoices(e.parameter.subcont || '');
+    const sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl();
     return ContentService
-      .createTextOutput(JSON.stringify({ ok: true, data }))
+      .createTextOutput(JSON.stringify({ ok: true, data, sheetUrl }))
       .setMimeType(ContentService.MimeType.JSON);
   }
   return HtmlService.createHtmlOutputFromFile('index')
@@ -774,6 +789,7 @@ function doPost(e) {
       activeSubcont: 'ALL',
       activeSubconFilter: 'ALL',
       gasUrl: DEFAULT_GAS_URL,
+      sheetUrl: '',
       invoices: [],
       isSubconSubmitMode: false
     };
@@ -785,9 +801,11 @@ function doPost(e) {
     function loadState() {
       try {
         const savedUrl = localStorage.getItem('subcontrack_v4_gas_url') || DEFAULT_GAS_URL;
+        const savedSheetUrl = localStorage.getItem('subcontrack_v4_sheet_url') || '';
         const savedInv = localStorage.getItem('subcontrack_v4_invoices');
         const savedRole = localStorage.getItem('subcontrack_v4_role');
         state.gasUrl = savedUrl;
+        state.sheetUrl = savedSheetUrl;
         state.invoices = savedInv ? JSON.parse(savedInv) : [...DEFAULT_INVOICES];
         if (savedRole === 'admin' || savedRole === 'guest') {
           state.role = savedRole;
@@ -796,6 +814,7 @@ function doPost(e) {
         state.invoices = [...DEFAULT_INVOICES];
       }
       document.getElementById('gasUrlInput').value = state.gasUrl;
+      document.getElementById('sheetUrlInput').value = state.sheetUrl;
     }
 
     function applyAuthUI() {
@@ -1006,6 +1025,11 @@ function doPost(e) {
         const json = await res.json();
         if (json && json.ok && Array.isArray(json.data)) {
           state.invoices = json.data;
+          if (json.sheetUrl) {
+            state.sheetUrl = json.sheetUrl;
+            document.getElementById('sheetUrlInput').value = state.sheetUrl;
+            try { localStorage.setItem('subcontrack_v4_sheet_url', state.sheetUrl); } catch (e) {}
+          }
           saveLocalInvoices();
           renderAll();
           showToast('Sinkronisasi berhasil: ' + state.invoices.length + ' item dimuat.');
@@ -1763,6 +1787,15 @@ function doPost(e) {
 
       // Admin Actions
       document.getElementById('btnAddInvoice').addEventListener('click', () => openAddModal(false));
+      document.getElementById('btnOpenSheet').addEventListener('click', () => {
+        if (state.sheetUrl) {
+          window.open(state.sheetUrl, '_blank', 'noopener,noreferrer');
+        } else {
+          switchTab('setup');
+          document.getElementById('sheetUrlInput').focus();
+          showToast('Tempel Link Google Sheet Anda di sini agar tombol Buka Google Sheet langsung mengarah ke file Anda.');
+        }
+      });
       document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
       document.getElementById('btnCopyWa').addEventListener('click', openWaReportModal);
       document.getElementById('excelFileInput').addEventListener('change', (e) => {
@@ -1806,6 +1839,14 @@ function doPost(e) {
         if (url) syncFromGoogleSheets();
         else showToast('URL dihapus. Kembali ke mode lokal.');
       });
+      document.getElementById('btnSaveSheetUrl').addEventListener('click', () => {
+        const sUrl = document.getElementById('sheetUrlInput').value.trim();
+        if (sUrl && !sUrl.startsWith('https://')) { showToast('Link harus dimulai dengan https://'); return; }
+        state.sheetUrl = sUrl;
+        try { localStorage.setItem('subcontrack_v4_sheet_url', sUrl); } catch (e) {}
+        showToast(sUrl ? 'Link Google Sheet berhasil disimpan.' : 'Link Google Sheet dihapus.');
+      });
+
       document.getElementById('btnResetDemo').addEventListener('click', () => {
         state.gasUrl = '';
         state.invoices = [...DEFAULT_INVOICES];
