@@ -53,7 +53,7 @@
           <form id="adminLoginForm" class="space-y-3">
             <div>
               <label for="loginUsername" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
-              <input id="loginUsername" type="text" required placeholder="admin" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input id="loginUsername" type="text" required placeholder="Masukkan username" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
             <div>
               <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
@@ -65,9 +65,7 @@
             </button>
           </form>
 
-          <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-[11px] text-slate-600">
-            Default demo: <strong class="font-mono text-slate-800">admin</strong> / <strong class="font-mono text-slate-800">ppc2026</strong>
-          </div>
+
         </div>
 
         <!-- Card 2: Login Guest / Subcontractor -->
@@ -329,16 +327,9 @@
           </div>
         </div>
 
-        <!-- Quick Demo Subcont Chips -->
-        <div class="mt-4 pt-3 border-t border-slate-700/80 flex items-center gap-2 flex-wrap text-xs">
+        <!-- Dynamic Quick Subcont Chips (Synced with Admin Data) -->
+        <div id="quickVendorChips" class="mt-4 pt-3 border-t border-slate-700/80 flex items-center gap-1.5 flex-wrap text-xs">
           <span class="text-slate-400">Pilihan cepat:</span>
-          <button type="button" data-vendor-code="ALL" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">Semua Subcont</button>
-          <button type="button" data-vendor-code="BPA" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">BPA</button>
-          <button type="button" data-vendor-code="SSB" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">SSB</button>
-          <button type="button" data-vendor-code="MBB" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">MBB</button>
-          <button type="button" data-vendor-code="MJP" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">MJP</button>
-          <button type="button" data-vendor-code="MSBA" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">MSBA</button>
-          <button type="button" data-vendor-code="BFB" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">BFB</button>
         </div>
       </div>
 
@@ -773,7 +764,7 @@ function doPost(e) {
     ];
 
     // ==================== STATE ====================
-    const ADMIN_CREDS = { user: 'pmt', pass: 'pmt123' };
+    const ADMIN_CREDS = { user: 'pmt', pass: 'pmt321' };
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzQsamUBiXux9XqvbhhxatS9JxxhdtYxw7eGfuR2ivNN3rM9-mgvxxPbKK3jTPTpqM7ZA/exec';
 
     let state = {
@@ -823,9 +814,14 @@ function doPost(e) {
       shellEl.classList.add('flex');
 
       const isAdmin = state.role === 'admin';
+      document.getElementById('navTabGroup').classList.toggle('hidden', !isAdmin);
       document.getElementById('tabAdmin').classList.toggle('hidden', !isAdmin);
       document.getElementById('tabSetup').classList.toggle('hidden', !isAdmin);
       document.getElementById('logoutRoleLabel').textContent = isAdmin ? 'Keluar (Admin)' : 'Keluar (Tamu)';
+      if (!isAdmin) {
+        document.getElementById('viewAdmin').classList.add('hidden');
+        document.getElementById('viewSetup').classList.add('hidden');
+      }
 
       if (!isAdmin) {
         switchTab('subcon');
@@ -1178,6 +1174,7 @@ function doPost(e) {
 
     // ==================== TAB & VIEW NAVIGATION ====================
     function switchTab(tab) {
+      if (state.role !== 'admin') tab = 'subcon';
       state.activeTab = tab;
       document.getElementById('viewAdmin').classList.toggle('hidden', tab !== 'admin');
       document.getElementById('viewSubcon').classList.toggle('hidden', tab !== 'subcon');
@@ -1516,6 +1513,21 @@ function doPost(e) {
       select.value = (code === 'ALL' || allVendors.includes(code)) ? code : 'ALL';
       document.getElementById('subconCodeInput').value = code === 'ALL' ? '' : code;
 
+      // Render dynamic quick chips matching Admin's current subcont list
+      const chipsContainer = document.getElementById('quickVendorChips');
+      const chipBtnClass = (active) => active
+        ? 'quick-vendor-btn px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition'
+        : 'quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition';
+      chipsContainer.innerHTML = `<span class="text-slate-400 mr-1">Pilihan cepat:</span>` +
+        `<button type="button" data-vendor-code="ALL" class="${chipBtnClass(code === 'ALL')}">Semua Subcont</button>` +
+        allVendors.map(v => `<button type="button" data-vendor-code="${escapeHtml(v)}" class="${chipBtnClass(code === v)}">${escapeHtml(v)}</button>`).join('');
+      chipsContainer.querySelectorAll('.quick-vendor-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeSubcont = btn.getAttribute('data-vendor-code');
+          renderSubconPortal();
+        });
+      });
+
       const list = code === 'ALL'
         ? state.invoices
         : state.invoices.filter(i => String(i.subcont).toUpperCase() === code);
@@ -1777,12 +1789,6 @@ function doPost(e) {
         state.activeSubcont = val || 'ALL';
         renderSubconPortal();
       });
-      document.querySelectorAll('.quick-vendor-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.activeSubcont = btn.getAttribute('data-vendor-code');
-          renderSubconPortal();
-        });
-      });
       document.querySelectorAll('.subcon-filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.activeSubconFilter = btn.getAttribute('data-subcon-filter');
@@ -1913,7 +1919,7 @@ function doPost(e) {
           renderAll();
           showToast('Berhasil login sebagai Admin / PPC.');
         } else {
-          errEl.textContent = 'Username atau password salah. Gunakan demo: admin / ppc2026.';
+          errEl.textContent = 'Username atau password salah. Silakan periksa kembali.';
           errEl.classList.remove('hidden');
         }
       });
