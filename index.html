@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BGN DockTrack — Pelacakan Invoice Subcontractor &amp; Google Sheets</title>
+  <title>BGN DockTrack — Pelacakan Invoice Subcontractor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -34,7 +34,7 @@
           </svg>
         </div>
         <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">BGN DockTrack</h1>
-        <p class="text-xs sm:text-sm text-slate-400">Sistem Pelacakan Invoice Subcontractor &amp; Integrasi Google Sheets</p>
+        <p class="text-xs sm:text-sm text-slate-400">Sistem Pelacakan Invoice Subcontractor</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -123,11 +123,9 @@
 
       <!-- Sync Status & Role Tabs -->
       <div class="flex items-center gap-2 flex-wrap">
-        <button id="btnSyncNow" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
-          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="syncLabel" class="hidden sm:inline">Mode Demo (Lokal)</span>
-          <span id="syncLabelShort" class="sm:hidden">Lokal</span>
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-400"></i>
+        <button id="btnSyncNow" type="button" title="Muat Ulang Data" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>Refresh</span>
         </button>
 
         <div id="navTabGroup" class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700" role="tablist">
@@ -137,10 +135,7 @@
           <button id="tabSubcon" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white">
             Portal Subcon
           </button>
-          <button id="tabSetup" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white flex items-center gap-1">
-            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Google Sheets</span>
-          </button>
+
         </div>
 
         <button id="btnLogout" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/30 transition">
@@ -168,11 +163,6 @@
             Import Excel
           </label>
           <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
-
-          <button id="btnCopyWa" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition">
-            <i data-lucide="message-square" class="w-4 h-4"></i>
-            Salin Format WA
-          </button>
 
           <button id="btnOpenSheet" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
             <i data-lucide="external-link" class="w-4 h-4"></i>
@@ -609,27 +599,6 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: WHATSAPP REPORT PREVIEW ==================== -->
-  <div id="modalWa" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-3 sm:p-4 backdrop-blur-sm">
-    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[88vh] flex flex-col">
-      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">Format Laporan WhatsApp (List Invoice)</h3>
-        <button id="btnCloseModalWa" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div class="p-4 flex-1 overflow-y-auto">
-        <textarea id="waReportText" rows="16" class="w-full p-3 text-xs sm:text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none"></textarea>
-      </div>
-      <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2">
-        <button id="btnCopyWaAction" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
-          <i data-lucide="copy" class="w-4 h-4"></i>
-          Salin Teks WA
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium items-center gap-2.5 border border-slate-700">
     <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
@@ -833,7 +802,6 @@ function doPost(e) {
       const isAdmin = state.role === 'admin';
       document.getElementById('navTabGroup').classList.toggle('hidden', !isAdmin);
       document.getElementById('tabAdmin').classList.toggle('hidden', !isAdmin);
-      document.getElementById('tabSetup').classList.toggle('hidden', !isAdmin);
       document.getElementById('logoutRoleLabel').textContent = isAdmin ? 'Keluar (Admin)' : 'Keluar (Tamu)';
       if (!isAdmin) {
         document.getElementById('viewAdmin').classList.add('hidden');
@@ -974,22 +942,7 @@ function doPost(e) {
     }
 
     function updateSyncPill() {
-      const dot = document.getElementById('syncDot');
-      const label = document.getElementById('syncLabel');
-      const labelShort = document.getElementById('syncLabelShort');
-      if (isAppsScriptEnv()) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        label.textContent = 'Terhubung Google Sheets (Apps Script)';
-        labelShort.textContent = 'Sheets';
-      } else if (state.gasUrl) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        label.textContent = 'Terhubung Google Sheets';
-        labelShort.textContent = 'Online';
-      } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        label.textContent = 'Mode Demo (Lokal)';
-        labelShort.textContent = 'Lokal';
-      }
+      // Status koneksi berjalan otomatis di latar belakang
     }
 
     async function syncFromGoogleSheets() {
@@ -1216,10 +1169,10 @@ function doPost(e) {
 
       const tabs = {
         admin: document.getElementById('tabAdmin'),
-        subcon: document.getElementById('tabSubcon'),
-        setup: document.getElementById('tabSetup')
+        subcon: document.getElementById('tabSubcon')
       };
       Object.entries(tabs).forEach(([key, el]) => {
+        if (!el) return;
         el.className = key === tab
           ? 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition bg-emerald-500 text-slate-950 flex items-center gap-1'
           : 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white flex items-center gap-1';
@@ -1373,7 +1326,7 @@ function doPost(e) {
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">Tidak ada data ditemukan.</td></tr>`;
       } else {
-        tbody.innerHTML = filtered.slice(0, 200).map(inv => `
+        tbody.innerHTML = filtered.map(inv => `
           <tr class="hover:bg-slate-50/80 transition">
             <td class="py-2.5 px-3 align-top">
               <div class="font-semibold text-slate-900">${escapeHtml(inv.projectName)}</div>
@@ -1407,7 +1360,7 @@ function doPost(e) {
 
       // Mobile Flat Cards
       const mobileContainer = document.getElementById('adminMobileCards');
-      mobileContainer.innerHTML = filtered.slice(0, 100).map(inv => `
+      mobileContainer.innerHTML = filtered.map(inv => `
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
           <div class="flex items-start justify-between gap-2">
             <div>
@@ -1634,30 +1587,6 @@ function doPost(e) {
       lucide.createIcons();
     }
 
-    // ==================== WHATSAPP REPORT GENERATOR ====================
-    function openWaReportModal() {
-      const filtered = getFilteredInvoices().filter(i => i.status !== 'Selesai / Close');
-      const groups = new Map();
-      filtered.forEach(inv => {
-        const header = `${inv.projectName}${inv.finishDate ? ` (Finish ${inv.finishDate})` : ''}`;
-        if (!groups.has(header)) groups.set(header, []);
-        const detail = inv.notes || `${inv.posisi} – ${inv.status}`;
-        groups.get(header).push(`${inv.subcont} – ${detail}`);
-      });
-
-      const lines = ['List Invoice'];
-      groups.forEach((items, header) => {
-        lines.push(header);
-        items.forEach(it => lines.push(it));
-        lines.push('');
-      });
-
-      document.getElementById('waReportText').value = lines.join('\n').trim();
-      const modal = document.getElementById('modalWa');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
     // ==================== MODAL ADD / EDIT ====================
     function openAddModal(isSubconMode = false) {
       state.isSubconSubmitMode = isSubconMode;
@@ -1789,7 +1718,6 @@ function doPost(e) {
       // Nav Tabs
       document.getElementById('tabAdmin').addEventListener('click', () => switchTab('admin'));
       document.getElementById('tabSubcon').addEventListener('click', () => switchTab('subcon'));
-      document.getElementById('tabSetup').addEventListener('click', () => switchTab('setup'));
       document.getElementById('btnSyncNow').addEventListener('click', syncFromGoogleSheets);
 
       // Admin Actions
@@ -1804,7 +1732,6 @@ function doPost(e) {
         }
       });
       document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
-      document.getElementById('btnCopyWa').addEventListener('click', openWaReportModal);
       document.getElementById('excelFileInput').addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) {
           handleExcelUpload(e.target.files[0]);
@@ -1875,15 +1802,6 @@ function doPost(e) {
       });
       document.getElementById('btnCopyGasCode').addEventListener('click', () => {
         copyTextToClipboard(GAS_CODE_TEMPLATE, 'Kode Code.gs berhasil disalin!');
-      });
-
-      // WA Modal
-      document.getElementById('btnCloseModalWa').addEventListener('click', () => {
-        document.getElementById('modalWa').classList.add('hidden');
-        document.getElementById('modalWa').classList.remove('flex');
-      });
-      document.getElementById('btnCopyWaAction').addEventListener('click', () => {
-        copyTextToClipboard(document.getElementById('waReportText').value, 'Laporan WA berhasil disalin!');
       });
 
       // Auto-calc durasi in Modal
