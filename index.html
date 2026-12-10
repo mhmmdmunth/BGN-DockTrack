@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BGN DockTrack — Pelacakan Invoice Subcontractor &amp; Google Sheets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="loginScreen" class="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+    <div class="max-w-3xl w-full space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 flex items-center justify-center mx-auto shadow-lg ring-2 ring-emerald-400/30">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-8 h-8">
+            <path d="M18 4V11M14 8H22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M7 18L18 11L29 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 24C8 27 11.5 28 18 28C24.5 28 28 27 31 24L28.5 18H7.5L5 24Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M6 31.5C9.5 30 13.5 32.5 18 31C22.5 29.5 26.5 32 30 30.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">BGN DockTrack</h1>
+        <p class="text-xs sm:text-sm text-slate-400">Sistem Pelacakan Invoice Subcontractor &amp; Integrasi Google Sheets</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Card 1: Login Admin / PPC -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Login Admin / PPC</h2>
+              <p class="text-xs text-slate-500">Akses penuh catat, edit, import Excel &amp; setup Sheets</p>
+            </div>
+          </div>
+
+          <form id="adminLoginForm" class="space-y-3">
+            <div>
+              <label for="loginUsername" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+              <input id="loginUsername" type="text" required placeholder="admin" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+              <input id="loginPassword" type="password" required placeholder="Masukkan password" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <p id="loginErrorMsg" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+            <button type="submit" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
+              Masuk sebagai Admin
+            </button>
+          </form>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-[11px] text-slate-600">
+            Default demo: <strong class="font-mono text-slate-800">admin</strong> / <strong class="font-mono text-slate-800">ppc2026</strong>
+          </div>
+        </div>
+
+        <!-- Card 2: Login Guest / Subcontractor -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between space-y-5 text-white">
+          <div class="space-y-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
+                <i data-lucide="users" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-white">Portal Subcontractor (Tamu)</h2>
+                <p class="text-xs text-slate-400">Mode pantau tanpa perlu password</p>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Subcontractor dapat masuk langsung sebagai <strong>Guest / Tamu</strong> untuk mengecek posisi dokumen (PPC, PL, Procurement, Receptionist) serta status revisi atau BAST di HP maupun laptop.
+            </p>
+            <div class="space-y-1.5 pt-1">
+              <label for="guestSubcontInput" class="block text-xs font-medium text-slate-300">Kode Subcont (Opsional, kosongkan untuk lihat semua)</label>
+              <input id="guestSubcontInput" type="text" placeholder="Contoh: BPA, SSB, MBB (atau kosong)" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-800 border border-slate-700 text-white placeholder-slate-500 uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <button id="btnGuestLogin" type="button" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            Masuk sebagai Tamu (Guest)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APP SHELL ==================== -->
+  <div id="appShell" class="hidden min-h-screen flex-col">
+  <!-- Top Navigation -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-bold shadow-sm shrink-0">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6">
+            <path d="M18 4V11M14 8H22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M7 18L18 11L29 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 24C8 27 11.5 28 18 28C24.5 28 28 27 31 24L28.5 18H7.5L5 24Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M6 31.5C9.5 30 13.5 32.5 18 31C22.5 29.5 26.5 32 30 30.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none">BGN DockTrack</h1>
+            <span class="text-[10px] uppercase tracking-wider font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded">Open Source</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5 hidden sm:block">Tracking Invoice Subcontractor (PPC &bull; PL &bull; Procurement &bull; BAST)</p>
+        </div>
+      </div>
+
+      <!-- Sync Status & Role Tabs -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnSyncNow" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="syncLabel" class="hidden sm:inline">Mode Demo (Lokal)</span>
+          <span id="syncLabelShort" class="sm:hidden">Lokal</span>
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-400"></i>
+        </button>
+
+        <div id="navTabGroup" class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700" role="tablist">
+          <button id="tabAdmin" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition bg-emerald-500 text-slate-950">
+            Admin / PPC
+          </button>
+          <button id="tabSubcon" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white">
+            Portal Subcon
+          </button>
+          <button id="tabSetup" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white flex items-center gap-1">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Google Sheets</span>
+          </button>
+        </div>
+
+        <button id="btnLogout" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/30 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span id="logoutRoleLabel">Keluar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+    <!-- ==================== VIEW 1: ADMIN / PPC ==================== -->
+    <section id="viewAdmin" class="space-y-5">
+      <!-- Action Bar -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Monitoring Invoice &amp; Posisi Dokumen</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Pantau durasi masuk/keluar PPC, revisi, posisi di PL/Procurement/BAST, hingga impor langsung dari Excel.</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <label for="excelFileInput" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 transition">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            Import Excel
+          </label>
+          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+
+          <button id="btnCopyWa" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition">
+            <i data-lucide="message-square" class="w-4 h-4"></i>
+            Salin Format WA
+          </button>
+
+          <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Export CSV
+          </button>
+
+          <button id="btnAddInvoice" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Catat Item
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards (No Prices) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Total Item Invoice</span>
+            <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <p id="kpiTotalCount" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1.5">0</p>
+          <p id="kpiProjectCount" class="text-xs text-slate-500 mt-1">0 proyek / kapal aktif</p>
+          <p id="kpiAvgDuration" class="text-[11px] font-medium text-sky-700 mt-1">Rata-rata: -</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Sebaran Posisi</span>
+            <i data-lucide="map-pin" class="w-4 h-4 text-sky-500"></i>
+          </div>
+          <p id="kpiPosisiSummary" class="text-xs sm:text-sm font-bold text-sky-700 mt-2">PPC: 0 &bull; PL: 0 &bull; Proc: 0 &bull; Rec: 0</p>
+          <p class="text-xs text-slate-500 mt-1">PPC / PL / Procurement / Receptionist</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>On Process / BAST / Selesai</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <p id="kpiBastDoneCount" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1.5">0</p>
+          <p id="kpiDoneSub" class="text-xs text-slate-500 mt-1">0 On Process &bull; 0 Selesai</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Revisi / PR &amp; PO Tambahan</span>
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+          </div>
+          <p id="kpiAlertCount" class="text-xl sm:text-2xl font-bold text-rose-600 mt-1.5">0</p>
+          <p class="text-xs text-slate-500 mt-1">Butuh tindak lanjut dokumen</p>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-semibold text-slate-800 mb-3">Distribusi Status Saat Ini</h3>
+          <div class="relative h-64 sm:h-72">
+            <canvas id="chartStatus"></canvas>
+          </div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-semibold text-slate-800 mb-3">Top 10 Subcont Berdasarkan Jumlah Item</h3>
+          <div class="relative h-64 sm:h-72">
+            <canvas id="chartVendor"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters & View Mode Switch -->
+      <div class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="relative sm:col-span-2">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="filterSearch" type="text" placeholder="Cari Kapal, Project, Subcont, Remarks, No. Invoice..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <select id="filterPosisi" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">Semua Posisi</option>
+            <option value="PPC">PPC</option>
+            <option value="PL">PL</option>
+            <option value="Procurement">Procurement</option>
+            <option value="Receptionist">Receptionist</option>
+          </select>
+          <select id="filterStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">Semua Status</option>
+            <option value="On Process">On Process</option>
+            <option value="Proses BAST">Proses BAST</option>
+            <option value="PR Tambahan / Annual budget">PR Tambahan / Annual budget</option>
+            <option value="PO Tambahan">PO Tambahan</option>
+            <option value="Revisi / Kurang Dokumen">Revisi / Kurang Dokumen</option>
+            <option value="Selesai / Close">Selesai / Close</option>
+          </select>
+          <select id="filterVendor" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">Semua Subcont</option>
+          </select>
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+            <button id="btnViewGrouped" type="button" class="flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
+              Per Kapal
+            </button>
+            <button id="btnViewTable" type="button" class="flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+              Tabel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- View A: Grouped by Project/Vessel (Matches Excel & WA SS) -->
+      <div id="adminGroupedView" class="space-y-4"></div>
+
+      <!-- View B: Flat Table (Desktop) & Cards (Mobile) -->
+      <div id="adminTableView" class="hidden space-y-3">
+        <div class="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-3">Project / Kapal</th>
+                  <th class="py-3 px-3">Subcont &amp; Pekerjaan</th>
+                  <th class="py-3 px-3">No. Invoice</th>
+                  <th class="py-3 px-3">PPC (In &rarr; Out / Durasi)</th>
+                  <th class="py-3 px-3">Revisi (In &rarr; Out)</th>
+                  <th class="py-3 px-3">Posisi &amp; Status Saat Ini</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="adminMobileCards" class="md:hidden space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PORTAL SUBCONTRACTOR ==================== -->
+    <section id="viewSubcon" class="hidden space-y-5">
+      <!-- Subcont Code Login / Selector -->
+      <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-4 sm:p-6 rounded-xl shadow-md">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block text-[11px] font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded mb-1.5">Portal Transparansi Subcontractor</span>
+            <h2 class="text-lg sm:text-xl font-bold">Cek Posisi &amp; Progres Invoice Anda</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">Masukkan Kode Subcont Anda (misal: <code class="bg-slate-700 px-1.5 py-0.5 rounded">BPA</code>, <code class="bg-slate-700 px-1.5 py-0.5 rounded">SSB</code>, <code class="bg-slate-700 px-1.5 py-0.5 rounded">MBB</code>) untuk memantau posisi dokumen secara real-time di HP maupun laptop.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
+            <select id="subconSelectDropdown" class="px-3 py-2 rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+              <option value="ALL">Semua Subcont</option>
+            </select>
+            <input id="subconCodeInput" type="text" placeholder="Atau ketik kode (cth: BPA)" class="px-3.5 py-2 rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400 uppercase" />
+            <button id="btnSubconLogin" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition whitespace-nowrap">
+              Cek Progres
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Demo Subcont Chips -->
+        <div class="mt-4 pt-3 border-t border-slate-700/80 flex items-center gap-2 flex-wrap text-xs">
+          <span class="text-slate-400">Pilihan cepat:</span>
+          <button type="button" data-vendor-code="ALL" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">Semua Subcont</button>
+          <button type="button" data-vendor-code="BPA" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">BPA</button>
+          <button type="button" data-vendor-code="SSB" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">SSB</button>
+          <button type="button" data-vendor-code="MBB" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">MBB</button>
+          <button type="button" data-vendor-code="MJP" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">MJP</button>
+          <button type="button" data-vendor-code="MSBA" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">MSBA</button>
+          <button type="button" data-vendor-code="BFB" class="quick-vendor-btn px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 transition">BFB</button>
+        </div>
+      </div>
+
+      <!-- Subcontractor Active Dashboard -->
+      <div class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div>
+            <p class="text-xs text-slate-500 font-medium">Menampilkan daftar invoice untuk Subcont:</p>
+            <h3 id="subconActiveName" class="text-base sm:text-lg font-bold text-slate-900">-</h3>
+          </div>
+
+        </div>
+
+        <!-- Subcon KPI -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">Total Item Tagihan</p>
+            <p id="subconKpiTotal" class="text-xl font-bold text-slate-900 mt-1">0 Item</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">Dalam Proses (PPC / PL / BAST)</p>
+            <p id="subconKpiProcess" class="text-xl font-bold text-amber-600 mt-1">0 Item</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">Perlu Revisi / Kekurangan</p>
+            <p id="subconKpiAlert" class="text-xl font-bold text-rose-600 mt-1">0 Item</p>
+          </div>
+        </div>
+
+        <!-- Subcon Progress Filter Tabs (Posisi & Status Terpisah) -->
+        <div id="subconFilterTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <button type="button" data-subcon-filter="ALL" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white whitespace-nowrap transition">Semua</button>
+          <button type="button" data-subcon-filter="POS:PPC" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">Posisi: PPC</button>
+          <button type="button" data-subcon-filter="POS:PL" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">Posisi: PL</button>
+          <button type="button" data-subcon-filter="POS:Procurement" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">Posisi: Procurement</button>
+          <button type="button" data-subcon-filter="POS:Receptionist" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">Posisi: Receptionist</button>
+          <button type="button" data-subcon-filter="ST:On Process" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">On Process</button>
+          <button type="button" data-subcon-filter="ST:Proses BAST" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">Proses BAST</button>
+          <button type="button" data-subcon-filter="ST:PR Tambahan / Annual budget" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">PR Tambahan</button>
+          <button type="button" data-subcon-filter="ST:PO Tambahan" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">PO Tambahan</button>
+          <button type="button" data-subcon-filter="ST:Revisi / Kurang Dokumen" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">Revisi</button>
+          <button type="button" data-subcon-filter="ST:Selesai / Close" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">Selesai / Close</button>
+        </div>
+
+        <!-- Subcon Invoice Timeline Cards -->
+        <div id="subconInvoiceList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: GOOGLE SHEETS & OPEN SOURCE SETUP ==================== -->
+    <section id="viewSetup" class="hidden space-y-5">
+      <div class="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-start justify-between gap-4 flex-wrap">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Integrasi Google Sheets (Gratis &amp; Open Source)</h2>
+            <p class="text-sm text-slate-500 mt-1">Struktur kolom di bawah sudah disesuaikan 100% dengan file Excel <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">invoice track.xlsx</code> dan laporan posisi harian Anda.</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+            MIT Open Source Ready
+          </span>
+        </div>
+
+        <!-- URL Connection Form -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <label for="gasUrlInput" class="block text-sm font-semibold text-slate-800">URL Web App Google Apps Script</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button id="btnSaveGasUrl" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition whitespace-nowrap">
+              Simpan &amp; Sinkronkan
+            </button>
+            <button id="btnResetDemo" type="button" class="px-4 py-2 rounded-lg text-sm font-medium bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition whitespace-nowrap">
+              Reset Data Awal
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">URL disimpan di browser Anda. Anda juga bisa langsung menggunakan tombol <strong>Import Excel</strong> di tab Admin untuk memuat seluruh isi <code class="font-mono">invoice track.xlsx</code>.</p>
+        </div>
+
+        <!-- Step-by-Step Guide -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="border border-slate-200 rounded-xl p-4 space-y-2.5">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center">1</span>
+              Struktur Kolom Google Sheet (Tab: Invoices)
+            </h3>
+            <p class="text-xs text-slate-600">Header baris 1 otomatis dibuat oleh script saat pertama kali dijalankan:</p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">id</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">noProject</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">projectName</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">finishDate</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">subcont</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">checked</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">remarks</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">dateIn</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">dateOut</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">durasi</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">revDateIn</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">revDateOut</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">revDurasi</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">noInvoice</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">posisi</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">status</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">notes</span>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">updatedAt</span>
+            </div>
+          </div>
+
+          <div class="border border-slate-200 rounded-xl p-4 space-y-2.5">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center">2</span>
+              Cara Deploy Backend (2 Menit)
+            </h3>
+            <ol class="text-xs text-slate-600 space-y-1.5 list-decimal list-inside">
+              <li>Di Google Sheet, klik menu <strong>Extensions &rarr; Apps Script</strong>.</li>
+              <li>Hapus isi default, lalu tempel kode <code class="bg-slate-100 px-1 rounded font-mono">Code.gs</code> di bawah.</li>
+              <li>Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong>.</li>
+              <li>Pilih <em>Execute as: Me</em> dan <em>Who has access: Anyone</em>.</li>
+              <li>Salin URL Web App yang muncul dan tempelkan ke kolom di atas.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Code.gs Viewer -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="bg-slate-900 text-slate-200 px-4 py-2.5 flex items-center justify-between">
+            <span class="text-xs font-mono font-semibold">Code.gs (Google Apps Script Backend)</span>
+            <button id="btnCopyGasCode" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-medium text-emerald-300 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              Salin Kode
+            </button>
+          </div>
+          <pre id="gasCodeBlock" class="bg-slate-950 text-slate-300 p-4 text-xs font-mono overflow-x-auto leading-relaxed max-h-80"></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT ITEM ==================== -->
+  <div id="modalForm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-3 sm:p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[92vh] overflow-y-auto">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h3 id="modalFormTitle" class="text-base font-bold text-slate-900">Catat Item Invoice</h3>
+        <button id="btnCloseModalForm" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="invoiceForm" class="p-5 space-y-4">
+        <input type="hidden" id="formId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">No. Project</label>
+            <input id="formNoProject" type="text" placeholder="F-059 / ND-F-013" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kapal / Project *</label>
+            <input id="formProjectName" type="text" required placeholder="TB MBP 3211" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tgl Finish Kapal</label>
+            <input id="formFinishDate" type="text" placeholder="5 Okt 26" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Subcont / Vendor *</label>
+            <input id="formSubcont" type="text" required placeholder="BPA / SSB / MBB" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg uppercase focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks (Pekerjaan) *</label>
+            <input id="formRemarks" type="text" required placeholder="Replating / Blast & Paint / BAST" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">No. Invoice</label>
+            <input id="formNoInvoice" type="text" placeholder="018/INV/STE/XI/2026" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- PPC Dates -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Tracking PPC</span>
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+              <input id="formChecked" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              Sudah Cek (&check;)
+            </label>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Date In (PPC)</label>
+              <input id="formDateIn" type="date" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Date Out (PPC)</label>
+              <input id="formDateOut" type="date" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Durasi Tanpa Revisi (Hari)</label>
+              <input id="formDurasi" type="number" min="0" placeholder="Otomatis / isi" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Revisi Dates -->
+        <div id="formRevisiGroup" class="bg-rose-50/50 p-3 rounded-xl border border-rose-200/70 space-y-2">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-rose-800">Tracking Revisi (Opsional)</span>
+            <span id="formTotalRevPreview" class="text-[11px] font-semibold text-rose-700"></span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Revisi Date In</label>
+              <input id="formRevDateIn" type="date" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Revisi Date Out <span class="text-[10px] text-rose-600">(Auto Date Out PPC)</span></label>
+              <input id="formRevDateOut" type="date" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Durasi Revisi (Hari)</label>
+              <input id="formRevDurasi" type="number" min="0" placeholder="Otomatis / isi" class="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div id="formPosisiRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status Saat Ini</label>
+            <select id="formStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <option value="On Process">On Process</option>
+              <option value="Proses BAST">Proses BAST</option>
+              <option value="PR Tambahan / Annual budget">PR Tambahan / Annual budget</option>
+              <option value="PO Tambahan">PO Tambahan</option>
+              <option value="Revisi / Kurang Dokumen">Revisi / Kurang Dokumen</option>
+              <option value="Selesai / Close">Selesai / Close</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              Posisi <span id="formPosisiHint" class="text-[10px] font-normal text-emerald-600">(Pilih PPC, PL, atau Procurement)</span>
+            </label>
+            <select id="formPosisi" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-600">
+              <option value="PPC">PPC</option>
+              <option value="PL">PL</option>
+              <option value="Procurement">Procurement</option>
+              <option value="Receptionist">Receptionist</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Keterangan Tambahan (Terlihat Subcon)</label>
+          <textarea id="formNotes" rows="2" placeholder="Contoh: (-lembar PO), Revisi format invoice, atau Keluar dari ppc (9/12)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button id="btnCancelModalForm" type="button" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: WHATSAPP REPORT PREVIEW ==================== -->
+  <div id="modalWa" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-3 sm:p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[88vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Format Laporan WhatsApp (List Invoice)</h3>
+        <button id="btnCloseModalWa" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 flex-1 overflow-y-auto">
+        <textarea id="waReportText" rows="16" class="w-full p-3 text-xs sm:text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none"></textarea>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button id="btnCopyWaAction" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          Salin Teks WA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium items-center gap-2.5 border border-slate-700">
+    <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMessage">Pesan</span>
+  </div>
+
+  <script>
+    // ==================== GOOGLE APPS SCRIPT SOURCE CODE ====================
+    const GAS_CODE_TEMPLATE = `// Tempel kode ini di file Code.gs (Google Sheets > Extensions > Apps Script)
+const SHEET_NAME = 'Invoices';
+const HEADERS = [
+  'id', 'noProject', 'projectName', 'finishDate', 'subcont', 'checked',
+  'remarks', 'dateIn', 'dateOut', 'durasi', 'revDateIn', 'revDateOut',
+  'revDurasi', 'noInvoice', 'posisi', 'status', 'notes', 'updatedAt'
+];
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(HEADERS);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function doGet(e) {
+  if (e && e.parameter && e.parameter.api === '1') {
+    const data = apiGetInvoices(e.parameter.subcont || '');
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, data }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle('BGN DockTrack — Pelacakan Invoice Subcontractor')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function apiGetInvoices(subcontFilter) {
+  const sheet = getOrCreateSheet();
+  const rows = sheet.getDataRange().getValues();
+  const filter = subcontFilter ? String(subcontFilter).trim().toUpperCase() : '';
+  const data = [];
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row[0]) continue;
+    const item = {};
+    HEADERS.forEach((h, idx) => {
+      const val = row[idx];
+      item[h] = val instanceof Date ? Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd') : val;
+    });
+    if (filter && String(item.subcont).toUpperCase() !== filter) continue;
+    data.push(item);
+  }
+  return data;
+}
+
+function apiUpsertInvoice(inv) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sheet = getOrCreateSheet();
+    const rows = sheet.getDataRange().getValues();
+    inv.updatedAt = new Date().toISOString();
+    let targetRow = -1;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === String(inv.id)) {
+        targetRow = i + 1;
+        break;
+      }
+    }
+    const rowValues = HEADERS.map(h => inv[h] !== undefined ? inv[h] : '');
+    if (targetRow > 0) {
+      sheet.getRange(targetRow, 1, 1, HEADERS.length).setValues([rowValues]);
+    } else {
+      sheet.appendRow(rowValues);
+    }
+    return { ok: true, id: inv.id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiBulkReplaceInvoices(invoices) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sheet = getOrCreateSheet();
+    sheet.clearContents();
+    sheet.appendRow(HEADERS);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+    const now = new Date().toISOString();
+    const batch = (invoices || []).map(inv => {
+      inv.updatedAt = now;
+      return HEADERS.map(h => inv[h] !== undefined ? inv[h] : '');
+    });
+    if (batch.length > 0) {
+      sheet.getRange(2, 1, batch.length, HEADERS.length).setValues(batch);
+    }
+    return { ok: true, count: batch.length };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doPost(e) {
+  if (!e || !e.postData || !e.postData.contents) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: 'POST body kosong' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  const payload = JSON.parse(e.postData.contents);
+  let result = { ok: false, error: 'Unknown action' };
+  if (payload.action === 'upsert' && payload.invoice) {
+    result = apiUpsertInvoice(payload.invoice);
+  } else if (payload.action === 'bulkReplace' && Array.isArray(payload.invoices)) {
+    result = apiBulkReplaceInvoices(payload.invoices);
+  }
+  return ContentService
+    .createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    // ==================== INITIAL DATA (Sesuai SS & Excel) ====================
+    const DEFAULT_INVOICES = [
+      { id: 'INV-01', noProject: 'F-045', projectName: 'RMN 383', finishDate: '26 Agt 26', subcont: 'MJP', checked: true, remarks: 'Mechanical', dateIn: '2026-09-02', dateOut: '2026-09-05', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'PL', notes: 'Posisi di PL', updatedAt: '2026-12-09' },
+      { id: 'INV-02', noProject: 'F-048', projectName: 'SPB LAMPAN', finishDate: '6 Sept 26', subcont: 'BFB', checked: true, remarks: 'Mechanical', dateIn: '2026-09-12', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Revisi / Kurang Dokumen', pic: 'PPC', notes: '(-lembar PO)', updatedAt: '2026-12-09' },
+      { id: 'INV-03', noProject: 'F-050', projectName: 'MBP 1503', finishDate: '7 Sep 26', subcont: 'MSBA', checked: true, remarks: 'Replating', dateIn: '2026-09-15', dateOut: '2026-09-18', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'Procurement', status: 'PO Tambahan', pic: 'Procurement', notes: '(di procurement)', updatedAt: '2026-12-09' },
+      { id: 'INV-04', noProject: 'F-055', projectName: 'TB MBP 3211', finishDate: '5 Okt 26', subcont: 'BPA', checked: true, remarks: 'Blast & Paint', dateIn: '2026-12-04', dateOut: '2026-12-09', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'Mas Rian', notes: 'Keluar dari ppc (9/12)', updatedAt: '2026-12-09' },
+      { id: 'INV-05', noProject: 'F-058', projectName: 'TB HBI 02', finishDate: '24 Okt 26', subcont: 'MBB', checked: true, remarks: 'Steelwork', dateIn: '2026-11-01', dateOut: '2026-11-04', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
+      { id: 'INV-06', noProject: 'F-059', projectName: 'TB MBP 3226', finishDate: '24 Okt 26', subcont: 'BPA', checked: true, remarks: 'Blast & Paint', dateIn: '2026-11-02', dateOut: '2026-11-05', durasi: 3, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
+      { id: 'INV-07', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'MSM', checked: true, remarks: 'Replating', dateIn: '2026-11-04', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'PR Tambahan / Annual budget', pic: 'PPC', notes: 'PR Tambahan (Add Budget)', updatedAt: '2026-12-09' },
+      { id: 'INV-08', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'GMT', checked: true, remarks: 'Blast & Paint', dateIn: '2026-11-04', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'PR Tambahan / Annual budget', pic: 'PPC', notes: 'PR Tambahan (Add Budget)', updatedAt: '2026-12-09' },
+      { id: 'INV-09', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'ALFA', checked: true, remarks: 'Replating', dateIn: '2026-11-05', dateOut: '', durasi: '', revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'PR Tambahan / Annual budget', pic: 'PPC', notes: 'PR Tambahan (Add Budget)', updatedAt: '2026-12-09' },
+      { id: 'INV-10', noProject: 'F-060', projectName: 'FOTB 03', finishDate: '25 Okt 26', subcont: 'BPA', checked: true, remarks: 'Carpentry', dateIn: '2026-11-05', dateOut: '2026-11-07', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
+      { id: 'INV-11', noProject: 'F-061', projectName: 'TB TEGUH', finishDate: '10 Nov 26', subcont: 'SSB', checked: true, remarks: 'Steelwork', dateIn: '2026-12-05', dateOut: '2026-12-09', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'Mas Rian', notes: 'Keluar dari ppc (9/12)', updatedAt: '2026-12-09' },
+      { id: 'INV-12', noProject: 'F-061', projectName: 'TB TEGUH', finishDate: '10 Nov 26', subcont: 'JL', checked: true, remarks: 'Electrical', dateIn: '2026-12-05', dateOut: '2026-12-09', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PL', status: 'On Process', pic: 'Mas Rian', notes: 'Keluar dari ppc (9/12)', updatedAt: '2026-12-09' },
+      { id: 'INV-13', noProject: 'F-066', projectName: 'STAR MARINE 3002', finishDate: '22 Nov 26', subcont: 'SSB', checked: true, remarks: 'Replating', dateIn: '2026-11-26', dateOut: '', durasi: '', revDateIn: '2026-12-02', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Revisi / Kurang Dokumen', pic: 'PPC', notes: 'Revisi format invoice', updatedAt: '2026-12-09' },
+      { id: 'INV-14', noProject: 'F-066', projectName: 'STAR MARINE 3002', finishDate: '22 Nov 26', subcont: 'MBB', checked: true, remarks: 'Steelwork', dateIn: '2026-11-27', dateOut: '2026-11-30', durasi: 2, revDateIn: '', revDateOut: '', revDurasi: '', noInvoice: '', posisi: 'PPC', status: 'Proses BAST', pic: 'PPC', notes: 'BAST', updatedAt: '2026-12-09' },
+      { id: 'INV-15', noProject: 'F-065', projectName: 'BG GSL 16', finishDate: '', subcont: 'MBB', checked: true, remarks: 'Replating', dateIn: '2026-11-12', dateOut: '2026-11-17', durasi: 3, revDateIn: '2026-11-25', revDateOut: '2026-11-25', revDurasi: 0, noInvoice: '004/BAST/PT-MBB/XI/2026', posisi: 'Receptionist', status: 'Selesai / Close', pic: 'Receptionist', notes: 'Selesai verifikasi & revisi', updatedAt: '2026-11-25' },
+      { id: 'INV-16', noProject: 'F-063', projectName: 'TB MBP 3212', finishDate: '', subcont: 'STE', checked: true, remarks: 'Mechanical', dateIn: '2026-11-26', dateOut: '2026-12-02', durasi: 4, revDateIn: '2026-12-07', revDateOut: '', revDurasi: '', noInvoice: '018/INV/STE/XI/2026', posisi: 'PPC', status: 'Revisi / Kurang Dokumen', pic: 'PPC', notes: 'Revisi masuk 07/12', updatedAt: '2026-12-07' }
+    ];
+
+    // ==================== STATE ====================
+    const ADMIN_CREDS = { user: 'admin', pass: 'ppc2026' };
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzQsamUBiXux9XqvbhhxatS9JxxhdtYxw7eGfuR2ivNN3rM9-mgvxxPbKK3jTPTpqM7ZA/exec';
+
+    let state = {
+      role: null, // 'admin' | 'guest' | null
+      activeTab: 'admin',
+      adminViewMode: 'grouped', // 'grouped' | 'table'
+      activeSubcont: 'ALL',
+      activeSubconFilter: 'ALL',
+      gasUrl: DEFAULT_GAS_URL,
+      invoices: [],
+      isSubconSubmitMode: false
+    };
+
+    let statusChartInstance = null;
+    let vendorChartInstance = null;
+
+    // ==================== STORAGE HELPERS ====================
+    function loadState() {
+      try {
+        const savedUrl = localStorage.getItem('subcontrack_v4_gas_url') || DEFAULT_GAS_URL;
+        const savedInv = localStorage.getItem('subcontrack_v4_invoices');
+        const savedRole = localStorage.getItem('subcontrack_v4_role');
+        state.gasUrl = savedUrl;
+        state.invoices = savedInv ? JSON.parse(savedInv) : [...DEFAULT_INVOICES];
+        if (savedRole === 'admin' || savedRole === 'guest') {
+          state.role = savedRole;
+        }
+      } catch (e) {
+        state.invoices = [...DEFAULT_INVOICES];
+      }
+      document.getElementById('gasUrlInput').value = state.gasUrl;
+    }
+
+    function applyAuthUI() {
+      const loginEl = document.getElementById('loginScreen');
+      const shellEl = document.getElementById('appShell');
+      if (!state.role) {
+        loginEl.classList.remove('hidden');
+        shellEl.classList.add('hidden');
+        shellEl.classList.remove('flex');
+        lucide.createIcons();
+        return;
+      }
+
+      loginEl.classList.add('hidden');
+      shellEl.classList.remove('hidden');
+      shellEl.classList.add('flex');
+
+      const isAdmin = state.role === 'admin';
+      document.getElementById('tabAdmin').classList.toggle('hidden', !isAdmin);
+      document.getElementById('tabSetup').classList.toggle('hidden', !isAdmin);
+      document.getElementById('logoutRoleLabel').textContent = isAdmin ? 'Keluar (Admin)' : 'Keluar (Tamu)';
+
+      if (!isAdmin) {
+        switchTab('subcon');
+      } else {
+        switchTab(state.activeTab === 'subcon' ? 'subcon' : 'admin');
+      }
+    }
+
+    function saveLocalInvoices() {
+      try {
+        localStorage.setItem('subcontrack_v3_invoices', JSON.stringify(state.invoices));
+      } catch (e) {}
+    }
+
+    // ==================== HELPERS ====================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function calcBusinessDays(d1, d2) {
+      if (!d1 || !d2) return '';
+      const start = new Date(d1);
+      const end = new Date(d2);
+      if (isNaN(start) || isNaN(end) || end < start) return '';
+      let count = 0;
+      const cur = new Date(start);
+      while (cur < end) {
+        cur.setDate(cur.getDate() + 1);
+        const day = cur.getDay();
+        if (day !== 0 && day !== 6) count++;
+      }
+      return count;
+    }
+
+    function getDurationMetrics(inv) {
+      const noRev = inv.durasi !== '' && inv.durasi !== undefined && inv.durasi !== null
+        ? Number(inv.durasi)
+        : calcBusinessDays(inv.dateIn, inv.dateOut);
+      const revOnly = inv.revDurasi !== '' && inv.revDurasi !== undefined && inv.revDurasi !== null
+        ? Number(inv.revDurasi)
+        : calcBusinessDays(inv.revDateIn, inv.revDateOut);
+      const hasRev = Boolean(inv.revDateIn || inv.revDateOut || revOnly !== '');
+      const totalWithRev = hasRev && inv.dateIn && inv.revDateOut
+        ? calcBusinessDays(inv.dateIn, inv.revDateOut)
+        : '';
+      return { noRev, revOnly, totalWithRev, hasRev };
+    }
+
+    function renderDurationBadges(inv) {
+      const m = getDurationMetrics(inv);
+      const parts = [];
+      if (m.noRev !== '') {
+        parts.push(`<span class="inline-flex items-center px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-medium">Tanpa Revisi: <strong class="ml-1">${m.noRev} hr</strong></span>`);
+      }
+      if (m.hasRev) {
+        const revText = m.revOnly !== '' ? `${m.revOnly} hr` : 'Proses';
+        const totalPart = m.totalWithRev !== '' ? ` &bull; Total: <strong>${m.totalWithRev} hr</strong>` : '';
+        parts.push(`<span class="inline-flex items-center px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-medium">Ada Revisi: <strong class="ml-1">${revText}</strong>${totalPart}</span>`);
+      }
+      return parts.join(' ');
+    }
+
+    const STATUS_TO_POSISI = {
+      'Proses BAST': 'PPC',
+      'PR Tambahan / Annual budget': 'PPC',
+      'PO Tambahan': 'Procurement',
+      'Revisi / Kurang Dokumen': 'PPC',
+      'Selesai / Close': 'Receptionist'
+    };
+
+    function applyStatusToPosisiRule(statusVal, preferredPosisi) {
+      const selectPosisi = document.getElementById('formPosisi');
+      const hint = document.getElementById('formPosisiHint');
+      if (statusVal === 'On Process') {
+        selectPosisi.disabled = false;
+        Array.from(selectPosisi.options).forEach(opt => {
+          opt.hidden = !['PPC', 'PL', 'Procurement'].includes(opt.value);
+        });
+        selectPosisi.value = ['PPC', 'PL', 'Procurement'].includes(preferredPosisi) ? preferredPosisi : 'PPC';
+        hint.textContent = '(Pilih PPC, PL, atau Procurement)';
+      } else {
+        const autoPos = STATUS_TO_POSISI[statusVal] || 'PPC';
+        Array.from(selectPosisi.options).forEach(opt => { opt.hidden = false; });
+        selectPosisi.value = autoPos;
+        selectPosisi.disabled = true;
+        hint.textContent = '(Otomatis)';
+      }
+    }
+
+    function getPosisiBadge(posisi) {
+      const map = {
+        'PPC': 'bg-sky-50 text-sky-700 border-sky-200',
+        'PL': 'bg-violet-50 text-violet-700 border-violet-200',
+        'Procurement': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Receptionist': 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      };
+      const cls = map[posisi] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cls}">Posisi: ${escapeHtml(posisi || '-')}</span>`;
+    }
+
+    function getStatusBadge(status) {
+      const map = {
+        'On Process': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'Proses BAST': 'bg-teal-50 text-teal-700 border-teal-200',
+        'PR Tambahan / Annual budget': 'bg-orange-50 text-orange-700 border-orange-200',
+        'PO Tambahan': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Revisi / Kurang Dokumen': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Selesai / Close': 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      };
+      const cls = map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cls}">${escapeHtml(status || '-')}</span>`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3500);
+    }
+
+    // ==================== GOOGLE SHEETS SYNC ====================
+    function isAppsScriptEnv() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function updateSyncPill() {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncLabel');
+      const labelShort = document.getElementById('syncLabelShort');
+      if (isAppsScriptEnv()) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        label.textContent = 'Terhubung Google Sheets (Apps Script)';
+        labelShort.textContent = 'Sheets';
+      } else if (state.gasUrl) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        label.textContent = 'Terhubung Google Sheets';
+        labelShort.textContent = 'Online';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'Mode Demo (Lokal)';
+        labelShort.textContent = 'Lokal';
+      }
+    }
+
+    async function syncFromGoogleSheets() {
+      if (isAppsScriptEnv()) {
+        showToast('Menarik data dari Google Sheets...');
+        google.script.run
+          .withSuccessHandler((data) => {
+            if (Array.isArray(data) && data.length > 0) {
+              state.invoices = data;
+              saveLocalInvoices();
+              renderAll();
+              showToast('Sinkronisasi berhasil: ' + data.length + ' item dimuat.');
+            } else {
+              showToast('Sheet masih kosong. Silakan Import Excel atau Catat Item.');
+            }
+          })
+          .withFailureHandler((err) => showToast('Gagal membaca Sheet: ' + (err.message || err)))
+          .apiGetInvoices('');
+        return;
+      }
+
+      if (!state.gasUrl) {
+        showToast('Berjalan di Mode Demo lokal. Deploy di Apps Script atau isi URL di tab Google Sheets.');
+        return;
+      }
+      try {
+        showToast('Menarik data terbaru dari Google Sheets...');
+        const sep = state.gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(state.gasUrl + sep + 'api=1');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (json && json.ok && Array.isArray(json.data)) {
+          state.invoices = json.data;
+          saveLocalInvoices();
+          renderAll();
+          showToast('Sinkronisasi berhasil: ' + state.invoices.length + ' item dimuat.');
+        } else {
+          throw new Error('Format respon tidak sesuai');
+        }
+      } catch (err) {
+        showToast('Gagal sinkronisasi: ' + err.message);
+      }
+    }
+
+    async function pushInvoiceToGoogleSheets(invoice) {
+      if (isAppsScriptEnv()) {
+        google.script.run
+          .withSuccessHandler(() => showToast('Tersimpan otomatis ke Google Sheets.'))
+          .withFailureHandler((err) => showToast('Gagal simpan ke Sheets: ' + (err.message || err)))
+          .apiUpsertInvoice(invoice);
+        return;
+      }
+      if (!state.gasUrl) return;
+      try {
+        await fetch(state.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'upsert', invoice })
+        });
+        showToast('Tersimpan ke lokal & Google Sheets.');
+      } catch (err) {
+        showToast('Tersimpan lokal, gagal kirim ke Google Sheets: ' + err.message);
+      }
+    }
+
+    async function pushBulkToGoogleSheets(invoices) {
+      if (isAppsScriptEnv()) {
+        google.script.run
+          .withSuccessHandler((res) => showToast(`Berhasil kirim ${res.count || invoices.length} item ke Google Sheets.`))
+          .withFailureHandler((err) => showToast('Gagal sync bulk ke Sheets: ' + (err.message || err)))
+          .apiBulkReplaceInvoices(invoices);
+        return;
+      }
+      if (!state.gasUrl) return;
+      try {
+        await fetch(state.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'bulkReplace', invoices })
+        });
+        showToast('Seluruh data import berhasil dikirim ke Google Sheets.');
+      } catch (err) {
+        showToast('Data dimuat lokal, gagal sync bulk ke Google Sheets: ' + err.message);
+      }
+    }
+
+    // ==================== EXCEL IMPORT (Exact invoice track.xlsx parser) ====================
+    function excelDateToIso(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val)) {
+        return val.toISOString().slice(0, 10);
+      }
+      if (typeof val === 'number') {
+        const utc = new Date(Math.round((val - 25569) * 86400 * 1000));
+        if (!isNaN(utc)) return utc.toISOString().slice(0, 10);
+      }
+      const str = String(val).trim();
+      const d = new Date(str);
+      if (!isNaN(d) && str.length >= 8) return d.toISOString().slice(0, 10);
+      return '';
+    }
+
+    function handleExcelUpload(file) {
+      if (!file || typeof XLSX === 'undefined') {
+        showToast('Library pembaca Excel belum siap atau file tidak valid.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array', cellDates: true });
+          const sheetName = wb.SheetNames[0];
+          const ws = wb.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+
+          const parsed = [];
+          let currentNoProj = '';
+          let currentProjName = '';
+
+          for (let i = 2; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r || r.every(c => c === null || c === '')) continue;
+
+            // Column indices based on invoice track.xlsx (0=A empty, 1=B No Project, 2=C Project Name/Item No, 3=D Subcont, 4=E Check, 5=F Remarks, 6=G Date in, 7=H Date out, 8=I Durasi, 9=J Rev in, 10=K Rev out, 11=L Rev Durasi, 12=M No Invoice)
+            const colB = r[1] ? String(r[1]).trim() : '';
+            const colC = r[2] !== null && r[2] !== undefined ? String(r[2]).trim() : '';
+            const colD = r[3] ? String(r[3]).trim() : '';
+
+            // Project header row: has colB or colC without colD (subcont)
+            if ((colB || colC) && !colD) {
+              if (colB) currentNoProj = colB;
+              if (colC) currentProjName = colC;
+              continue;
+            }
+
+            if (colD) {
+              const dateIn = excelDateToIso(r[6]);
+              const revDateIn = excelDateToIso(r[9]);
+              const revDateOut = excelDateToIso(r[10]);
+              const rawDateOut = excelDateToIso(r[7]);
+              const dateOut = revDateOut ? revDateOut : rawDateOut;
+              const durasi = r[8] !== null && r[8] !== undefined ? r[8] : calcBusinessDays(dateIn, rawDateOut || dateOut);
+              const revDurasi = r[11] !== null && r[11] !== undefined ? r[11] : calcBusinessDays(revDateIn, revDateOut);
+              const noInvoice = r[12] ? (r[12] instanceof Date ? excelDateToIso(r[12]) : String(r[12]).trim()) : '';
+
+              let posisi = 'PPC';
+              let status = 'On Process';
+              if (revDateIn && !revDateOut) {
+                status = 'Revisi / Kurang Dokumen';
+                posisi = 'PPC';
+              } else if (dateOut && noInvoice) {
+                status = 'Selesai / Close';
+                posisi = 'Receptionist';
+              } else if (dateOut) {
+                status = 'On Process';
+                posisi = 'PL';
+              }
+
+              parsed.push({
+                id: 'XLS-' + (parsed.length + 1),
+                noProject: currentNoProj,
+                projectName: currentProjName || 'Tanpa Nama Project',
+                finishDate: '',
+                subcont: colD.toUpperCase(),
+                checked: Boolean(r[4]),
+                remarks: r[5] ? String(r[5]).trim() : '',
+                dateIn,
+                dateOut,
+                durasi,
+                revDateIn,
+                revDateOut,
+                revDurasi,
+                noInvoice,
+                posisi,
+                status,
+                notes: revDateIn && !revDateOut ? 'Sedang proses revisi' : '',
+                updatedAt: new Date().toISOString().slice(0, 10)
+              });
+            }
+          }
+
+          if (parsed.length === 0) {
+            showToast('Tidak ditemukan baris data subcont yang valid di file Excel.');
+            return;
+          }
+
+          state.invoices = parsed;
+          saveLocalInvoices();
+          renderAll();
+          showToast(`Berhasil mengimpor ${parsed.length} item dari "${file.name}".`);
+          await pushBulkToGoogleSheets(parsed);
+        } catch (err) {
+          showToast('Gagal membaca file Excel: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // ==================== TAB & VIEW NAVIGATION ====================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.getElementById('viewAdmin').classList.toggle('hidden', tab !== 'admin');
+      document.getElementById('viewSubcon').classList.toggle('hidden', tab !== 'subcon');
+      document.getElementById('viewSetup').classList.toggle('hidden', tab !== 'setup');
+
+      const tabs = {
+        admin: document.getElementById('tabAdmin'),
+        subcon: document.getElementById('tabSubcon'),
+        setup: document.getElementById('tabSetup')
+      };
+      Object.entries(tabs).forEach(([key, el]) => {
+        el.className = key === tab
+          ? 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition bg-emerald-500 text-slate-950 flex items-center gap-1'
+          : 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white flex items-center gap-1';
+      });
+
+      if (tab === 'admin') renderAdmin();
+      if (tab === 'subcon') renderSubconPortal();
+      lucide.createIcons();
+    }
+
+    function setAdminViewMode(mode) {
+      state.adminViewMode = mode;
+      const btnG = document.getElementById('btnViewGrouped');
+      const btnT = document.getElementById('btnViewTable');
+      if (mode === 'grouped') {
+        btnG.className = 'flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
+        btnT.className = 'flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+      } else {
+        btnT.className = 'flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
+        btnG.className = 'flex-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+      }
+      document.getElementById('adminGroupedView').classList.toggle('hidden', mode !== 'grouped');
+      document.getElementById('adminTableView').classList.toggle('hidden', mode !== 'table');
+    }
+
+    // ==================== RENDER ADMIN ====================
+    function getFilteredInvoices() {
+      const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const posisi = document.getElementById('filterPosisi').value;
+      const status = document.getElementById('filterStatus').value;
+      const vendor = document.getElementById('filterVendor').value;
+
+      return state.invoices.filter(inv => {
+        if (posisi !== 'ALL' && inv.posisi !== posisi) return false;
+        if (status !== 'ALL' && inv.status !== status) return false;
+        if (vendor !== 'ALL' && inv.subcont !== vendor) return false;
+        if (q) {
+          const hay = `${inv.noProject} ${inv.projectName} ${inv.subcont} ${inv.remarks} ${inv.noInvoice} ${inv.notes} ${inv.posisi} ${inv.status}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function populateVendorFilter() {
+      const select = document.getElementById('filterVendor');
+      const current = select.value;
+      const vendors = [...new Set(state.invoices.map(i => i.subcont).filter(Boolean))].sort();
+      select.innerHTML = '<option value="ALL">Semua Subcont</option>';
+      vendors.forEach(code => {
+        const opt = document.createElement('option');
+        opt.value = code;
+        opt.textContent = code;
+        select.appendChild(opt);
+      });
+      if (vendors.includes(current)) select.value = current;
+    }
+
+    function renderAdmin() {
+      populateVendorFilter();
+      const filtered = getFilteredInvoices();
+
+      // KPIs
+      const uniqueProjects = new Set(state.invoices.map(i => i.projectName).filter(Boolean));
+      const cPpc = state.invoices.filter(i => i.posisi === 'PPC').length;
+      const cPl = state.invoices.filter(i => i.posisi === 'PL').length;
+      const cProc = state.invoices.filter(i => i.posisi === 'Procurement').length;
+      const cRec = state.invoices.filter(i => i.posisi === 'Receptionist').length;
+      const cOnProc = state.invoices.filter(i => i.status === 'On Process').length;
+      const cBast = state.invoices.filter(i => i.status === 'Proses BAST').length;
+      const cDone = state.invoices.filter(i => i.status === 'Selesai / Close').length;
+      const alertCount = state.invoices.filter(i => ['Revisi / Kurang Dokumen', 'PR Tambahan / Annual budget', 'PO Tambahan'].includes(i.status)).length;
+
+      const noRevDurs = state.invoices.filter(i => !i.revDateIn && !i.revDateOut).map(i => getDurationMetrics(i).noRev).filter(v => v !== '');
+      const withRevDurs = state.invoices.filter(i => i.revDateIn || i.revDateOut).map(i => {
+        const m = getDurationMetrics(i);
+        return m.totalWithRev !== '' ? m.totalWithRev : m.revOnly;
+      }).filter(v => v !== '');
+      const avgNoRev = noRevDurs.length ? (noRevDurs.reduce((a, b) => a + b, 0) / noRevDurs.length).toFixed(1) : '-';
+      const avgRev = withRevDurs.length ? (withRevDurs.reduce((a, b) => a + b, 0) / withRevDurs.length).toFixed(1) : '-';
+
+      document.getElementById('kpiTotalCount').textContent = state.invoices.length;
+      document.getElementById('kpiProjectCount').textContent = `${uniqueProjects.size} kapal / proyek`;
+      document.getElementById('kpiAvgDuration').textContent = `Rata-rata: Tanpa Revisi ${avgNoRev} hr • Ada Revisi ${avgRev} hr`;
+      document.getElementById('kpiPosisiSummary').textContent = `PPC: ${cPpc} • PL: ${cPl} • Proc: ${cProc} • Rec: ${cRec}`;
+      document.getElementById('kpiBastDoneCount').textContent = cOnProc + cBast + cDone;
+      document.getElementById('kpiDoneSub').textContent = `${cOnProc} On Process • ${cBast} BAST • ${cDone} Selesai`;
+      document.getElementById('kpiAlertCount').textContent = alertCount;
+
+      // View A: Grouped by Project/Vessel
+      const groupedContainer = document.getElementById('adminGroupedView');
+      if (filtered.length === 0) {
+        groupedContainer.innerHTML = `<div class="bg-white p-8 rounded-xl border border-slate-200 text-center text-sm text-slate-500">Tidak ada data yang cocok dengan filter.</div>`;
+      } else {
+        const groups = new Map();
+        filtered.forEach(inv => {
+          const key = `${inv.noProject || '-'}||${inv.projectName || 'Tanpa Nama'}||${inv.finishDate || ''}`;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(inv);
+        });
+
+        groupedContainer.innerHTML = [...groups.entries()].map(([key, items]) => {
+          const [noProj, projName, finishDate] = key.split('||');
+          const finishLabel = finishDate ? `<span class="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded">Finish ${escapeHtml(finishDate)}</span>` : '';
+          const projBadge = noProj && noProj !== '-' ? `<span class="text-xs font-mono font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">${escapeHtml(noProj)}</span>` : '';
+
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${projBadge}
+                  <h4 class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(projName)}</h4>
+                  ${finishLabel}
+                </div>
+                <span class="text-xs text-slate-500 font-medium">${items.length} subcont</span>
+              </div>
+              <div class="divide-y divide-slate-100">
+                ${items.map(inv => `
+                  <div class="p-3.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/70 transition">
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-sm text-slate-900">${escapeHtml(inv.subcont)}</span>
+                        <span class="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${escapeHtml(inv.remarks || '-')}</span>
+                        ${inv.checked ? `<span class="text-[11px] font-semibold text-emerald-600">&check; Cek</span>` : ''}
+                        ${inv.noInvoice ? `<span class="text-[11px] font-mono text-slate-500">Inv: ${escapeHtml(inv.noInvoice)}</span>` : ''}
+                      </div>
+                      <div class="text-xs text-slate-500 flex items-center gap-2 flex-wrap">
+                        ${inv.dateIn ? `<span>PPC In: <strong class="text-slate-700">${escapeHtml(inv.dateIn)}</strong></span>` : ''}
+                        ${inv.dateOut ? `<span>Out: <strong class="text-slate-700">${escapeHtml(inv.dateOut)}</strong></span>` : ''}
+                        ${inv.revDateIn ? `<span class="text-rose-600">Rev: ${escapeHtml(inv.revDateIn)} ${inv.revDateOut ? '&rarr; ' + escapeHtml(inv.revDateOut) : '(Proses)'}</span>` : ''}
+                        ${renderDurationBadges(inv)}
+                        ${inv.notes ? `<span class="text-slate-700">&bull; ${escapeHtml(inv.notes)}</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap shrink-0">
+                      ${getPosisiBadge(inv.posisi)}
+                      ${getStatusBadge(inv.status)}
+                      <button type="button" data-edit-id="${escapeHtml(inv.id)}" class="btn-edit-inv px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                        Update
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // View B: Flat Desktop Table
+      const tbody = document.getElementById('adminTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">Tidak ada data ditemukan.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.slice(0, 200).map(inv => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-2.5 px-3 align-top">
+              <div class="font-semibold text-slate-900">${escapeHtml(inv.projectName)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(inv.noProject)} ${inv.finishDate ? '&bull; Fin ' + escapeHtml(inv.finishDate) : ''}</div>
+            </td>
+            <td class="py-2.5 px-3 align-top">
+              <div class="font-bold text-slate-900">${escapeHtml(inv.subcont)} ${inv.checked ? '<span class="text-emerald-600">&check;</span>' : ''}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(inv.remarks)}</div>
+            </td>
+            <td class="py-2.5 px-3 align-top text-xs font-mono text-slate-700">${escapeHtml(inv.noInvoice || '-')}</td>
+            <td class="py-2.5 px-3 align-top text-xs text-slate-600 whitespace-nowrap">
+              <div>In: ${escapeHtml(inv.dateIn || '-')}</div>
+              <div>Out: ${escapeHtml(inv.dateOut || '-')}</div>
+              ${getDurationMetrics(inv).noRev !== '' ? `<div class="text-[11px] font-semibold text-sky-700">Tanpa Revisi: ${getDurationMetrics(inv).noRev} hr</div>` : ''}
+            </td>
+            <td class="py-2.5 px-3 align-top text-xs text-slate-600 whitespace-nowrap">
+              ${inv.revDateIn ? `<div>In: ${escapeHtml(inv.revDateIn)}</div><div>Out: ${escapeHtml(inv.revDateOut || '-')}</div>${getDurationMetrics(inv).hasRev ? `<div class="text-[11px] font-semibold text-rose-600">Rev: ${getDurationMetrics(inv).revOnly !== '' ? getDurationMetrics(inv).revOnly + ' hr' : 'Proses'}${getDurationMetrics(inv).totalWithRev !== '' ? ' • Total: ' + getDurationMetrics(inv).totalWithRev + ' hr' : ''}</div>` : ''}` : '<span class="text-slate-400">-</span>'}
+            </td>
+            <td class="py-2.5 px-3 align-top space-y-1">
+              <div class="flex flex-wrap gap-1">${getPosisiBadge(inv.posisi)} ${getStatusBadge(inv.status)}</div>
+              ${inv.notes ? `<div class="text-[11px] text-slate-500 line-clamp-1">${escapeHtml(inv.notes)}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-3 align-top text-right whitespace-nowrap">
+              <button type="button" data-edit-id="${escapeHtml(inv.id)}" class="btn-edit-inv px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">
+                Update
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Mobile Flat Cards
+      const mobileContainer = document.getElementById('adminMobileCards');
+      mobileContainer.innerHTML = filtered.slice(0, 100).map(inv => `
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-slate-900">${escapeHtml(inv.subcont)} &mdash; ${escapeHtml(inv.projectName)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(inv.remarks)} ${inv.noInvoice ? '&bull; ' + escapeHtml(inv.noInvoice) : ''}</div>
+            </div>
+            <div class="flex flex-col items-end gap-1">${getPosisiBadge(inv.posisi)}${getStatusBadge(inv.status)}</div>
+          </div>
+          <div class="text-xs text-slate-600 flex flex-wrap gap-1.5 items-center">
+            <span>PPC In: ${escapeHtml(inv.dateIn || '-')}</span>
+            <span>Out: ${escapeHtml(inv.dateOut || '-')}</span>
+            ${renderDurationBadges(inv)}
+          </div>
+          ${inv.notes ? `<p class="text-xs text-slate-700 bg-slate-50 p-2 rounded-lg">${escapeHtml(inv.notes)}</p>` : ''}
+          <div class="flex justify-end pt-1">
+            <button type="button" data-edit-id="${escapeHtml(inv.id)}" class="btn-edit-inv px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">
+              Update
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.btn-edit-inv').forEach(btn => {
+        btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-edit-id')));
+      });
+
+      renderCharts();
+    }
+
+    function renderCharts() {
+      const posisiCounts = {};
+      const vendorCounts = {};
+
+      state.invoices.forEach(inv => {
+        const st = inv.status || 'On Process';
+        posisiCounts[st] = (posisiCounts[st] || 0) + 1;
+        const v = inv.subcont || 'Lainnya';
+        vendorCounts[v] = (vendorCounts[v] || 0) + 1;
+      });
+
+      const ctxStatus = document.getElementById('chartStatus').getContext('2d');
+      if (statusChartInstance) statusChartInstance.destroy();
+      statusChartInstance = new Chart(ctxStatus, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(posisiCounts),
+          datasets: [{
+            data: Object.values(posisiCounts),
+            backgroundColor: ['#6366f1', '#14b8a6', '#f97316', '#f59e0b', '#f43f5e', '#10b981'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } }
+          }
+        }
+      });
+
+      const topVendors = Object.entries(vendorCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10);
+
+      const ctxVendor = document.getElementById('chartVendor').getContext('2d');
+      if (vendorChartInstance) vendorChartInstance.destroy();
+      vendorChartInstance = new Chart(ctxVendor, {
+        type: 'bar',
+        data: {
+          labels: topVendors.map(x => x[0]),
+          datasets: [{
+            label: 'Jumlah Item',
+            data: topVendors.map(x => x[1]),
+            backgroundColor: '#10b981',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0, font: { size: 11 } } },
+            x: { ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // ==================== RENDER SUBCONTRACTOR PORTAL ====================
+    function renderSubconStepper(posisi, status) {
+      const isAlert = ['Revisi / Kurang Dokumen', 'PR Tambahan / Annual budget', 'PO Tambahan'].includes(status);
+      const isDone = status === 'Selesai / Close';
+      const steps = ['PPC', 'PL', 'Procurement', 'Receptionist'];
+      let activeIdx = isDone ? 3 : Math.max(0, ['PPC', 'PL', 'Procurement', 'Receptionist'].indexOf(posisi));
+
+      const bar = `
+        <div class="grid grid-cols-4 gap-1.5 pt-1">
+          ${steps.map((label, idx) => {
+            const done = idx <= activeIdx;
+            return `
+              <div class="space-y-1">
+                <div class="h-1.5 rounded-full ${done ? 'bg-emerald-500' : 'bg-slate-200'}"></div>
+                <div class="text-[10px] sm:text-[11px] truncate ${done ? 'text-emerald-700 font-semibold' : 'text-slate-400'}">${label}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      if (isAlert) {
+        return bar + `
+          <div class="bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-xs text-rose-700 font-medium flex items-center gap-2 mt-1">
+            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+            <span>Status: ${escapeHtml(status)} &mdash; Mohon cek catatan di bawah</span>
+          </div>
+        `;
+      }
+      return bar;
+    }
+
+    function renderSubconPortal() {
+      const select = document.getElementById('subconSelectDropdown');
+      const allVendors = [...new Set(state.invoices.map(i => i.subcont).filter(Boolean))].sort();
+      select.innerHTML = '<option value="ALL">Semua Subcont</option>';
+      allVendors.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        select.appendChild(opt);
+      });
+
+      const code = (state.activeSubcont || 'ALL').trim().toUpperCase();
+      select.value = (code === 'ALL' || allVendors.includes(code)) ? code : 'ALL';
+      document.getElementById('subconCodeInput').value = code === 'ALL' ? '' : code;
+
+      const list = code === 'ALL'
+        ? state.invoices
+        : state.invoices.filter(i => String(i.subcont).toUpperCase() === code);
+
+      document.getElementById('subconActiveName').textContent = code === 'ALL' ? 'Semua Subcontractor' : code;
+      const alertCount = list.filter(i => ['Revisi / Kurang Dokumen', 'PR Tambahan / Annual budget', 'PO Tambahan'].includes(i.status)).length;
+      const procCount = list.filter(i => ['On Process', 'Proses BAST'].includes(i.status)).length;
+
+      document.getElementById('subconKpiTotal').textContent = `${list.length} Item`;
+      document.getElementById('subconKpiProcess').textContent = `${procCount} Item`;
+      document.getElementById('subconKpiAlert').textContent = `${alertCount} Item`;
+
+      // Update filter tab styles
+      document.querySelectorAll('.subcon-filter-btn').forEach(btn => {
+        const f = btn.getAttribute('data-subcon-filter');
+        if (f === state.activeSubconFilter) {
+          btn.className = 'subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white whitespace-nowrap transition';
+        } else {
+          btn.className = 'subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition';
+        }
+      });
+
+      const filteredList = list.filter(inv => {
+        const f = state.activeSubconFilter;
+        if (f === 'ALL') return true;
+        if (f.startsWith('POS:')) return inv.posisi === f.slice(4);
+        if (f.startsWith('ST:')) return inv.status === f.slice(3);
+        return true;
+      });
+
+      const container = document.getElementById('subconInvoiceList');
+      if (filteredList.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white p-8 rounded-xl border border-slate-200 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-700">Tidak ada item pada kategori ini untuk "${escapeHtml(code)}"</p>
+            <p class="text-xs text-slate-500">Pilih tab "Semua" atau cek kode subcont Anda (contoh: BPA, SSB, MBB, MJP, BFB, MSBA).</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = filteredList.map(inv => `
+          <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-bold bg-slate-900 text-white px-2 py-0.5 rounded">${escapeHtml(inv.subcont)}</span>
+                  ${inv.noProject ? `<span class="text-xs font-mono font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${escapeHtml(inv.noProject)}</span>` : ''}
+                  <span class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(inv.projectName)}</span>
+                  ${inv.finishDate ? `<span class="text-xs text-slate-500">(Finish ${escapeHtml(inv.finishDate)})</span>` : ''}
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">Pekerjaan: <strong>${escapeHtml(inv.remarks || '-')}</strong> ${inv.noInvoice ? `&bull; No. Inv: <span class="font-mono">${escapeHtml(inv.noInvoice)}</span>` : ''}</p>
+              </div>
+              <div class="sm:text-right space-y-1">
+                <div class="flex sm:justify-end gap-1 flex-wrap">${getPosisiBadge(inv.posisi)} ${getStatusBadge(inv.status)}</div>
+                <div class="text-[11px] text-slate-500">
+                  PPC In: ${escapeHtml(inv.dateIn || '-')} ${inv.dateOut ? `&rarr; Out: ${escapeHtml(inv.dateOut)}` : ''}
+                </div>
+                <div class="flex sm:justify-end gap-1 flex-wrap">${renderDurationBadges(inv)}</div>
+              </div>
+            </div>
+
+            ${renderSubconStepper(inv.posisi, inv.status)}
+
+            ${inv.notes ? `
+              <div class="bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 text-xs text-slate-700">
+                ${escapeHtml(inv.notes)}
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+      }
+      lucide.createIcons();
+    }
+
+    // ==================== WHATSAPP REPORT GENERATOR ====================
+    function openWaReportModal() {
+      const filtered = getFilteredInvoices().filter(i => i.status !== 'Selesai / Close');
+      const groups = new Map();
+      filtered.forEach(inv => {
+        const header = `${inv.projectName}${inv.finishDate ? ` (Finish ${inv.finishDate})` : ''}`;
+        if (!groups.has(header)) groups.set(header, []);
+        const detail = inv.notes || `${inv.posisi} – ${inv.status}`;
+        groups.get(header).push(`${inv.subcont} – ${detail}`);
+      });
+
+      const lines = ['List Invoice'];
+      groups.forEach((items, header) => {
+        lines.push(header);
+        items.forEach(it => lines.push(it));
+        lines.push('');
+      });
+
+      document.getElementById('waReportText').value = lines.join('\n').trim();
+      const modal = document.getElementById('modalWa');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // ==================== MODAL ADD / EDIT ====================
+    function openAddModal(isSubconMode = false) {
+      state.isSubconSubmitMode = isSubconMode;
+      document.getElementById('modalFormTitle').textContent = isSubconMode ? 'Lapor / Ajukan Invoice Baru' : 'Catat Item Invoice Baru';
+      document.getElementById('formId').value = '';
+      document.getElementById('formNoProject').value = '';
+      document.getElementById('formProjectName').value = '';
+      document.getElementById('formFinishDate').value = '';
+      document.getElementById('formSubcont').value = (isSubconMode && state.activeSubcont !== 'ALL') ? state.activeSubcont : '';
+      document.getElementById('formRemarks').value = '';
+      document.getElementById('formNoInvoice').value = '';
+      document.getElementById('formChecked').checked = !isSubconMode;
+      document.getElementById('formDateIn').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('formDateOut').value = '';
+      document.getElementById('formDurasi').value = '';
+      document.getElementById('formRevDateIn').value = '';
+      document.getElementById('formRevDateOut').value = '';
+      document.getElementById('formRevDurasi').value = '';
+      document.getElementById('formTotalRevPreview').textContent = '';
+      document.getElementById('formStatus').value = 'On Process';
+      applyStatusToPosisiRule('On Process', 'PPC');
+      document.getElementById('formNotes').value = '';
+
+      document.getElementById('formPosisiRow').classList.toggle('hidden', isSubconMode);
+      document.getElementById('formRevisiGroup').classList.toggle('hidden', isSubconMode);
+
+      const modal = document.getElementById('modalForm');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openEditModal(id) {
+      const inv = state.invoices.find(i => i.id === id);
+      if (!inv) return;
+      state.isSubconSubmitMode = false;
+      document.getElementById('modalFormTitle').textContent = `Update ${inv.subcont} — ${inv.projectName}`;
+      document.getElementById('formId').value = inv.id;
+      document.getElementById('formNoProject').value = inv.noProject || '';
+      document.getElementById('formProjectName').value = inv.projectName || '';
+      document.getElementById('formFinishDate').value = inv.finishDate || '';
+      document.getElementById('formSubcont').value = inv.subcont || '';
+      document.getElementById('formRemarks').value = inv.remarks || '';
+      document.getElementById('formNoInvoice').value = inv.noInvoice || '';
+      document.getElementById('formChecked').checked = Boolean(inv.checked);
+      document.getElementById('formDateIn').value = inv.dateIn || '';
+      document.getElementById('formDateOut').value = inv.dateOut || '';
+      document.getElementById('formDurasi').value = inv.durasi !== undefined ? inv.durasi : '';
+      document.getElementById('formRevDateIn').value = inv.revDateIn || '';
+      document.getElementById('formRevDateOut').value = inv.revDateOut || '';
+      document.getElementById('formRevDurasi').value = inv.revDurasi !== undefined ? inv.revDurasi : '';
+      updateRevPreview();
+      const stVal = inv.status || 'On Process';
+      document.getElementById('formStatus').value = stVal;
+      applyStatusToPosisiRule(stVal, inv.posisi || 'PPC');
+      document.getElementById('formNotes').value = inv.notes || '';
+
+      document.getElementById('formPosisiRow').classList.remove('hidden');
+      document.getElementById('formRevisiGroup').classList.remove('hidden');
+
+      const modal = document.getElementById('modalForm');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('modalForm').classList.add('hidden');
+      document.getElementById('modalForm').classList.remove('flex');
+    }
+
+    // ==================== EXPORT CSV ====================
+    function exportCsv() {
+      const rows = getFilteredInvoices();
+      const headers = ['ID', 'No Project', 'Project Name', 'Finish Date', 'Subcont', 'Cek', 'Remarks', 'Date In', 'Date Out', 'Durasi', 'Rev In', 'Rev Out', 'Rev Durasi', 'No Invoice', 'Posisi', 'Status Saat Ini', 'Catatan'];
+      const csvLines = [headers.join(',')];
+      rows.forEach(r => {
+        const cols = [
+          r.id, r.noProject, r.projectName, r.finishDate, r.subcont, r.checked ? 'TRUE' : 'FALSE',
+          r.remarks, r.dateIn, r.dateOut, r.durasi, r.revDateIn, r.revDateOut, r.revDurasi,
+          r.noInvoice, r.posisi, r.status, r.notes
+        ].map(v => `"${String(v !== undefined && v !== null ? v : '').replace(/"/g, '""')}"`);
+        csvLines.push(cols.join(','));
+      });
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Invoice_Track_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File CSV berhasil diunduh.');
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (err) {
+          showToast('Gagal menyalin otomatis. Silakan blok teks lalu tekan Ctrl+C.');
+        }
+        document.body.removeChild(ta);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    // ==================== RENDER ALL & INIT ====================
+    function renderAll() {
+      updateSyncPill();
+      if (state.activeTab === 'admin') renderAdmin();
+      if (state.activeTab === 'subcon') renderSubconPortal();
+      lucide.createIcons();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('gasCodeBlock').textContent = GAS_CODE_TEMPLATE;
+      loadState();
+
+      // Nav Tabs
+      document.getElementById('tabAdmin').addEventListener('click', () => switchTab('admin'));
+      document.getElementById('tabSubcon').addEventListener('click', () => switchTab('subcon'));
+      document.getElementById('tabSetup').addEventListener('click', () => switchTab('setup'));
+      document.getElementById('btnSyncNow').addEventListener('click', syncFromGoogleSheets);
+
+      // Admin Actions
+      document.getElementById('btnAddInvoice').addEventListener('click', () => openAddModal(false));
+      document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+      document.getElementById('btnCopyWa').addEventListener('click', openWaReportModal);
+      document.getElementById('excelFileInput').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleExcelUpload(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      document.getElementById('filterSearch').addEventListener('input', renderAdmin);
+      document.getElementById('filterPosisi').addEventListener('change', renderAdmin);
+      document.getElementById('filterStatus').addEventListener('change', renderAdmin);
+      document.getElementById('filterVendor').addEventListener('change', renderAdmin);
+      document.getElementById('btnViewGrouped').addEventListener('click', () => setAdminViewMode('grouped'));
+      document.getElementById('btnViewTable').addEventListener('click', () => setAdminViewMode('table'));
+
+      // Subcon Portal Actions
+      document.getElementById('subconSelectDropdown').addEventListener('change', (e) => {
+        state.activeSubcont = e.target.value;
+        renderSubconPortal();
+      });
+      document.getElementById('btnSubconLogin').addEventListener('click', () => {
+        const val = document.getElementById('subconCodeInput').value.trim().toUpperCase();
+        state.activeSubcont = val || 'ALL';
+        renderSubconPortal();
+      });
+      document.querySelectorAll('.quick-vendor-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeSubcont = btn.getAttribute('data-vendor-code');
+          renderSubconPortal();
+        });
+      });
+      document.querySelectorAll('.subcon-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeSubconFilter = btn.getAttribute('data-subcon-filter');
+          renderSubconPortal();
+        });
+      });
+
+      // Setup Actions
+      document.getElementById('btnSaveGasUrl').addEventListener('click', () => {
+        const url = document.getElementById('gasUrlInput').value.trim();
+        if (url && !url.startsWith('https://')) { showToast('URL harus dimulai dengan https://'); return; }
+        state.gasUrl = url;
+        try { localStorage.setItem('subcontrack_v3_gas_url', url); } catch (e) {}
+        updateSyncPill();
+        if (url) syncFromGoogleSheets();
+        else showToast('URL dihapus. Kembali ke mode lokal.');
+      });
+      document.getElementById('btnResetDemo').addEventListener('click', () => {
+        state.gasUrl = '';
+        state.invoices = [...DEFAULT_INVOICES];
+        document.getElementById('gasUrlInput').value = '';
+        try {
+          localStorage.removeItem('subcontrack_v3_gas_url');
+          localStorage.setItem('subcontrack_v2_invoices', JSON.stringify(state.invoices));
+        } catch (e) {}
+        renderAll();
+        showToast('Data dikembalikan ke data awal.');
+      });
+      document.getElementById('btnCopyGasCode').addEventListener('click', () => {
+        copyTextToClipboard(GAS_CODE_TEMPLATE, 'Kode Code.gs berhasil disalin!');
+      });
+
+      // WA Modal
+      document.getElementById('btnCloseModalWa').addEventListener('click', () => {
+        document.getElementById('modalWa').classList.add('hidden');
+        document.getElementById('modalWa').classList.remove('flex');
+      });
+      document.getElementById('btnCopyWaAction').addEventListener('click', () => {
+        copyTextToClipboard(document.getElementById('waReportText').value, 'Laporan WA berhasil disalin!');
+      });
+
+      // Auto-calc durasi in Modal
+      const autoCalcDurasi = () => {
+        const dIn = document.getElementById('formDateIn').value;
+        const dOut = document.getElementById('formDateOut').value;
+        if (dIn && dOut) document.getElementById('formDurasi').value = calcBusinessDays(dIn, dOut);
+      };
+      const updateRevPreview = () => {
+        const dIn = document.getElementById('formDateIn').value;
+        const rOut = document.getElementById('formRevDateOut').value;
+        const el = document.getElementById('formTotalRevPreview');
+        if (dIn && rOut) {
+          el.textContent = `Total dengan revisi: ${calcBusinessDays(dIn, rOut)} hari`;
+        } else {
+          el.textContent = '';
+        }
+      };
+      const autoCalcRevDurasi = () => {
+        const rIn = document.getElementById('formRevDateIn').value;
+        const rOut = document.getElementById('formRevDateOut').value;
+        if (rOut) {
+          document.getElementById('formDateOut').value = rOut;
+        }
+        if (rIn && rOut) document.getElementById('formRevDurasi').value = calcBusinessDays(rIn, rOut);
+        updateRevPreview();
+      };
+      document.getElementById('formDateIn').addEventListener('change', autoCalcDurasi);
+      document.getElementById('formDateOut').addEventListener('change', autoCalcDurasi);
+      document.getElementById('formRevDateIn').addEventListener('change', autoCalcRevDurasi);
+      document.getElementById('formRevDateOut').addEventListener('change', autoCalcRevDurasi);
+      document.getElementById('formStatus').addEventListener('change', (e) => {
+        applyStatusToPosisiRule(e.target.value, document.getElementById('formPosisi').value);
+      });
+
+      // Form Submit
+      document.getElementById('btnCloseModalForm').addEventListener('click', closeModal);
+      document.getElementById('btnCancelModalForm').addEventListener('click', closeModal);
+      document.getElementById('invoiceForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const existingId = document.getElementById('formId').value;
+        const inv = {
+          id: existingId || 'INV-' + Date.now().toString().slice(-6),
+          noProject: document.getElementById('formNoProject').value.trim(),
+          projectName: document.getElementById('formProjectName').value.trim(),
+          finishDate: document.getElementById('formFinishDate').value.trim(),
+          subcont: document.getElementById('formSubcont').value.trim().toUpperCase(),
+          checked: document.getElementById('formChecked').checked,
+          remarks: document.getElementById('formRemarks').value.trim(),
+          dateIn: document.getElementById('formDateIn').value,
+          dateOut: document.getElementById('formRevDateOut').value || document.getElementById('formDateOut').value,
+          durasi: document.getElementById('formDurasi').value,
+          revDateIn: document.getElementById('formRevDateIn').value,
+          revDateOut: document.getElementById('formRevDateOut').value,
+          revDurasi: document.getElementById('formRevDurasi').value,
+          noInvoice: document.getElementById('formNoInvoice').value.trim(),
+          status: document.getElementById('formStatus').value,
+          posisi: STATUS_TO_POSISI[document.getElementById('formStatus').value] || document.getElementById('formPosisi').value,
+          notes: document.getElementById('formNotes').value.trim(),
+          updatedAt: new Date().toISOString().slice(0, 10)
+        };
+
+        if (existingId) {
+          const idx = state.invoices.findIndex(i => i.id === existingId);
+          if (idx >= 0) state.invoices[idx] = inv;
+        } else {
+          state.invoices.unshift(inv);
+        }
+
+        saveLocalInvoices();
+        closeModal();
+        renderAll();
+        showToast(existingId ? 'Data berhasil diperbarui.' : 'Item baru berhasil dicatat.');
+        await pushInvoiceToGoogleSheets(inv);
+      });
+
+      // Auth listeners
+      document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('loginUsername').value.trim();
+        const p = document.getElementById('loginPassword').value;
+        const errEl = document.getElementById('loginErrorMsg');
+        if (u === ADMIN_CREDS.user && p === ADMIN_CREDS.pass) {
+          errEl.classList.add('hidden');
+          state.role = 'admin';
+          state.activeTab = 'admin';
+          try { localStorage.setItem('subcontrack_v4_role', 'admin'); } catch (err) {}
+          applyAuthUI();
+          renderAll();
+          showToast('Berhasil login sebagai Admin / PPC.');
+        } else {
+          errEl.textContent = 'Username atau password salah. Gunakan demo: admin / ppc2026.';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('btnGuestLogin').addEventListener('click', () => {
+        const guestCode = document.getElementById('guestSubcontInput').value.trim().toUpperCase();
+        state.role = 'guest';
+        state.activeTab = 'subcon';
+        state.activeSubcont = guestCode || 'ALL';
+        try { localStorage.setItem('subcontrack_v4_role', 'guest'); } catch (err) {}
+        applyAuthUI();
+        renderAll();
+        showToast(guestCode ? `Masuk sebagai Tamu (${guestCode}).` : 'Masuk sebagai Tamu (Semua Subcont).');
+      });
+
+      document.getElementById('btnLogout').addEventListener('click', () => {
+        state.role = null;
+        document.getElementById('loginPassword').value = '';
+        try { localStorage.removeItem('subcontrack_v4_role'); } catch (err) {}
+        applyAuthUI();
+      });
+
+      setAdminViewMode('grouped');
+      applyAuthUI();
+      renderAll();
+      if (isAppsScriptEnv() || state.gasUrl) syncFromGoogleSheets();
+    });
+  </script>
+</body>
+</html>
