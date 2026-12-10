@@ -839,18 +839,38 @@ function doPost(e) {
       return count;
     }
 
+    function parseNumericDuration(val) {
+      if (val === '' || val === undefined || val === null) return '';
+      if (typeof val === 'number') return Number.isFinite(val) ? val : '';
+      const cleaned = String(val).trim();
+      if (!cleaned) return '';
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? num : '';
+    }
+
     function getDurationMetrics(inv) {
-      const noRev = inv.durasi !== '' && inv.durasi !== undefined && inv.durasi !== null
-        ? Number(inv.durasi)
-        : calcBusinessDays(inv.dateIn, inv.dateOut);
-      const revOnly = inv.revDurasi !== '' && inv.revDurasi !== undefined && inv.revDurasi !== null
-        ? Number(inv.revDurasi)
-        : calcBusinessDays(inv.revDateIn, inv.revDateOut);
+      const parsedNoRev = parseNumericDuration(inv.durasi);
+      const noRev = parsedNoRev !== '' ? parsedNoRev : calcBusinessDays(inv.dateIn, inv.dateOut);
+      const parsedRevOnly = parseNumericDuration(inv.revDurasi);
+      const revOnly = parsedRevOnly !== '' ? parsedRevOnly : calcBusinessDays(inv.revDateIn, inv.revDateOut);
       const hasRev = Boolean(inv.revDateIn || inv.revDateOut || revOnly !== '');
       const totalWithRev = hasRev && inv.dateIn && inv.revDateOut
         ? calcBusinessDays(inv.dateIn, inv.revDateOut)
         : '';
       return { noRev, revOnly, totalWithRev, hasRev };
+    }
+
+    function updateRevPreview() {
+      const dIn = document.getElementById('formDateIn').value;
+      const rOut = document.getElementById('formRevDateOut').value;
+      const el = document.getElementById('formTotalRevPreview');
+      if (!el) return;
+      if (dIn && rOut) {
+        const totalDays = calcBusinessDays(dIn, rOut);
+        el.textContent = totalDays !== '' ? `Total dengan revisi: ${totalDays} hari` : '';
+      } else {
+        el.textContent = '';
+      }
     }
 
     function renderDurationBadges(inv) {
@@ -1097,8 +1117,10 @@ function doPost(e) {
               const revDateOut = excelDateToIso(r[10]);
               const rawDateOut = excelDateToIso(r[7]);
               const dateOut = revDateOut ? revDateOut : rawDateOut;
-              const durasi = r[8] !== null && r[8] !== undefined ? r[8] : calcBusinessDays(dateIn, rawDateOut || dateOut);
-              const revDurasi = r[11] !== null && r[11] !== undefined ? r[11] : calcBusinessDays(revDateIn, revDateOut);
+              const rawDurasi = parseNumericDuration(r[8]);
+              const rawRevDurasi = parseNumericDuration(r[11]);
+              const durasi = rawDurasi !== '' ? rawDurasi : calcBusinessDays(dateIn, rawDateOut || dateOut);
+              const revDurasi = rawRevDurasi !== '' ? rawRevDurasi : calcBusinessDays(revDateIn, revDateOut);
               const noInvoice = r[12] ? (r[12] instanceof Date ? excelDateToIso(r[12]) : String(r[12]).trim()) : '';
 
               let posisi = 'PPC';
@@ -1240,11 +1262,11 @@ function doPost(e) {
       const cDone = state.invoices.filter(i => i.status === 'Selesai / Close').length;
       const alertCount = state.invoices.filter(i => ['Revisi / Kurang Dokumen', 'PR Tambahan / Annual budget', 'PO Tambahan'].includes(i.status)).length;
 
-      const noRevDurs = state.invoices.filter(i => !i.revDateIn && !i.revDateOut).map(i => getDurationMetrics(i).noRev).filter(v => v !== '');
+      const noRevDurs = state.invoices.filter(i => !i.revDateIn && !i.revDateOut).map(i => getDurationMetrics(i).noRev).filter(v => typeof v === 'number' && Number.isFinite(v));
       const withRevDurs = state.invoices.filter(i => i.revDateIn || i.revDateOut).map(i => {
         const m = getDurationMetrics(i);
         return m.totalWithRev !== '' ? m.totalWithRev : m.revOnly;
-      }).filter(v => v !== '');
+      }).filter(v => typeof v === 'number' && Number.isFinite(v));
       const avgNoRev = noRevDurs.length ? (noRevDurs.reduce((a, b) => a + b, 0) / noRevDurs.length).toFixed(1) : '-';
       const avgRev = withRevDurs.length ? (withRevDurs.reduce((a, b) => a + b, 0) / withRevDurs.length).toFixed(1) : '-';
 
@@ -1598,7 +1620,7 @@ function doPost(e) {
     }
 
     function openEditModal(id) {
-      const inv = state.invoices.find(i => i.id === id);
+      const inv = state.invoices.find(i => String(i.id) === String(id));
       if (!inv) return;
       state.isSubconSubmitMode = false;
       document.getElementById('modalFormTitle').textContent = `Update ${inv.subcont} — ${inv.projectName}`;
@@ -1790,16 +1812,7 @@ function doPost(e) {
         const dOut = document.getElementById('formDateOut').value;
         if (dIn && dOut) document.getElementById('formDurasi').value = calcBusinessDays(dIn, dOut);
       };
-      const updateRevPreview = () => {
-        const dIn = document.getElementById('formDateIn').value;
-        const rOut = document.getElementById('formRevDateOut').value;
-        const el = document.getElementById('formTotalRevPreview');
-        if (dIn && rOut) {
-          el.textContent = `Total dengan revisi: ${calcBusinessDays(dIn, rOut)} hari`;
-        } else {
-          el.textContent = '';
-        }
-      };
+
       const autoCalcRevDurasi = () => {
         const rIn = document.getElementById('formRevDateIn').value;
         const rOut = document.getElementById('formRevDateOut').value;
@@ -1844,7 +1857,7 @@ function doPost(e) {
         };
 
         if (existingId) {
-          const idx = state.invoices.findIndex(i => i.id === existingId);
+          const idx = state.invoices.findIndex(i => String(i.id) === String(existingId));
           if (idx >= 0) state.invoices[idx] = inv;
         } else {
           state.invoices.unshift(inv);
