@@ -1219,14 +1219,23 @@ function apiUpsertInvoice(inv) {
         break;
       }
     }
-    const rowValues = HEADERS.map(h => inv[h] !== undefined ? inv[h] : '');
+    const rowValues = HEADERS.map(h => {
+      const v = inv[h] !== undefined && inv[h] !== null ? inv[h] : '';
+      return typeof v === 'string' && v.length > 48000 ? v.slice(0, 48000) : v;
+    });
     if (targetRow > 0) {
       sheet.getRange(targetRow, 1, 1, HEADERS.length).setValues([rowValues]);
     } else {
       sheet.appendRow(rowValues);
     }
-    formatSheetAsTable(sheet);
-    setupInputSheet();
+    const lastRow = sheet.getLastRow();
+    if (lastRow > 1) {
+      sheet.getRange(2, 1, lastRow - 1, HEADERS.length).sort([
+        { column: 2, ascending: true },
+        { column: 3, ascending: true },
+        { column: 5, ascending: true }
+      ]);
+    }
     updateRekapSheet();
     return { ok: true, id: inv.id, sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl() };
   } finally {
@@ -1243,8 +1252,12 @@ function apiBulkReplaceInvoices(invoices) {
     sheet.appendRow(HEADERS);
     const now = new Date().toISOString();
     const batch = (invoices || []).map(inv => {
+      if (inv.pickupStatus === 'Sudah Diambil') inv.posisi = '';
       inv.updatedAt = now;
-      return HEADERS.map(h => inv[h] !== undefined ? inv[h] : '');
+      return HEADERS.map(h => {
+        const v = inv[h] !== undefined && inv[h] !== null ? inv[h] : '';
+        return typeof v === 'string' && v.length > 48000 ? v.slice(0, 48000) : v;
+      });
     });
     if (batch.length > 0) {
       sheet.getRange(2, 1, batch.length, HEADERS.length).setValues(batch);
@@ -1298,7 +1311,7 @@ function doPost(e) {
 
     // ==================== STATE ====================
     const ADMIN_CREDS = { user: 'pmt', pass: 'pmt321' };
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwkSBtZUjw4Wo0zEDAy7SNNW4-tuOpGzFq6-0hktuz3V-Y48o2T34S9hVjtAyUkQ99exw/exec';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzetrsuj-JELkkDtWwYymdjWPgqgfDmNeCFSbju8lZJ7BasXfeLkYN2JzQsat7m86pOww/exec';
 
     let state = {
       role: null, // 'admin' | 'guest' | null
@@ -1318,7 +1331,8 @@ function doPost(e) {
     // ==================== STORAGE HELPERS ====================
     function loadState() {
       try {
-        const savedUrl = localStorage.getItem('subcontrack_v4_gas_url') || DEFAULT_GAS_URL;
+        const savedUrl = DEFAULT_GAS_URL;
+        try { localStorage.setItem('subcontrack_v4_gas_url', DEFAULT_GAS_URL); } catch (e) {}
         const savedSheetUrl = localStorage.getItem('subcontrack_v4_sheet_url') || '';
         const savedInv = localStorage.getItem('subcontrack_v4_invoices');
         const savedRole = localStorage.getItem('subcontrack_v4_role');
@@ -1653,7 +1667,7 @@ function doPost(e) {
       try {
         showToast('Menarik data terbaru dari Google Sheets...');
         const sep = state.gasUrl.includes('?') ? '&' : '?';
-        const res = await fetch(state.gasUrl + sep + 'api=1');
+        const res = await fetch(state.gasUrl + sep + 'api=1&_t=' + Date.now());
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         if (json && json.ok && Array.isArray(json.data)) {
