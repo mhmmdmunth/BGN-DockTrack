@@ -17,6 +17,11 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
+    html { scroll-behavior: smooth; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -335,7 +340,7 @@
         </div>
 
         <!-- Subcon KPI -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-xs text-slate-500 font-medium">Total Item Tagihan</p>
             <p id="subconKpiTotal" class="text-xl font-bold text-slate-900 mt-1">0 Item</p>
@@ -347,6 +352,10 @@
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-xs text-slate-500 font-medium">Perlu Revisi / Kekurangan</p>
             <p id="subconKpiAlert" class="text-xl font-bold text-rose-600 mt-1">0 Item</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">Siap / Sudah Diambil</p>
+            <p id="subconKpiPickup" class="text-sm sm:text-base font-bold text-emerald-700 mt-1.5">0 Siap &bull; 0 Diambil</p>
           </div>
         </div>
 
@@ -363,6 +372,8 @@
           <button type="button" data-subcon-filter="ST:PO Tambahan" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">PO Tambahan</button>
           <button type="button" data-subcon-filter="ST:Revisi / Kurang Dokumen" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">Revisi</button>
           <button type="button" data-subcon-filter="ST:Selesai / Close" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">Selesai / Close</button>
+          <button type="button" data-subcon-filter="PICKUP:READY" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-50 whitespace-nowrap transition">Siap Diambil</button>
+          <button type="button" data-subcon-filter="PICKUP:DONE" class="subcon-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition">Sudah Diambil</button>
         </div>
 
         <!-- Subcon Invoice Timeline Cards -->
@@ -437,6 +448,10 @@
               <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">status</span>
               <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">notes</span>
               <span class="px-2 py-1 bg-slate-100 text-slate-700 rounded text-[11px] font-mono">updatedAt</span>
+              <span class="px-2 py-1 bg-emerald-50 text-emerald-700 rounded text-[11px] font-mono">pickupStatus</span>
+              <span class="px-2 py-1 bg-emerald-50 text-emerald-700 rounded text-[11px] font-mono">pickupBy</span>
+              <span class="px-2 py-1 bg-emerald-50 text-emerald-700 rounded text-[11px] font-mono">pickupAt</span>
+              <span class="px-2 py-1 bg-emerald-50 text-emerald-700 rounded text-[11px] font-mono">pickupPhoto</span>
             </div>
           </div>
 
@@ -485,13 +500,15 @@
         <input type="hidden" id="formId" />
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">No. Project</label>
-            <input id="formNoProject" type="text" placeholder="F-059 / ND-F-013" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          <div class="relative">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">No. Project <span class="text-[10px] font-normal text-emerald-600">(Auto-cocok &amp; urut)</span></label>
+            <input id="formNoProject" type="text" autocomplete="off" placeholder="Ketik / pilih F-059" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <div id="dropdownNoProject" class="hidden absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-slate-200 rounded-xl shadow-xl max-h-52 overflow-y-auto divide-y divide-slate-100"></div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kapal / Project *</label>
-            <input id="formProjectName" type="text" required placeholder="TB MBP 3211" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          <div class="relative">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kapal / Project * <span class="text-[10px] font-normal text-emerald-600">(Auto-isi)</span></label>
+            <input id="formProjectName" type="text" autocomplete="off" required placeholder="Ketik / pilih nama kapal" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <div id="dropdownProjectName" class="hidden absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-slate-200 rounded-xl shadow-xl max-h-52 overflow-y-auto divide-y divide-slate-100"></div>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Tgl Finish Kapal</label>
@@ -595,6 +612,68 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: KONFIRMASI PENGAMBILAN INVOICE (+ FOTO) ==================== -->
+  <div id="modalPickup" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-3 sm:p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[92vh] overflow-y-auto">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h3 class="text-base font-bold text-slate-900">Konfirmasi Pengambilan Invoice</h3>
+        <button id="btnCloseModalPickup" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="pickupForm" class="p-5 space-y-4">
+        <input type="hidden" id="pickupInvId" />
+        <div id="pickupSummaryText" class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 font-medium"></div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pengambil (Subcont) *</label>
+          <input id="pickupByInput" type="text" required placeholder="Contoh: Budi / PT BPA" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Pengambilan *</label>
+          <input id="pickupDateInput" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Foto Bukti Pengambilan</label>
+          <input id="pickupPhotoInput" type="file" accept="image/*" capture="environment" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer" />
+          <p class="text-[11px] text-slate-400 mt-1">Bisa langsung foto dari kamera HP atau pilih dari galeri (otomatis dikompres agar cepat tersimpan ke Google Sheet).</p>
+          <div id="pickupPhotoPreviewWrap" class="hidden mt-2 relative">
+            <img id="pickupPhotoPreviewImg" src="" alt="Preview Foto Pengambilan" class="w-full max-h-48 object-contain rounded-xl border border-slate-200 bg-slate-50" />
+            <button id="btnClearPickupPhoto" type="button" class="mt-1.5 text-xs font-semibold text-rose-600 hover:underline">Hapus foto</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Pengambilan (Opsional)</label>
+          <textarea id="pickupNotesInput" rows="2" placeholder="Contoh: Sudah diambil lengkap dengan BAST asli" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button id="btnCancelModalPickup" type="button" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">Simpan &amp; Konfirmasi Diambil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PREVIEW FOTO BUKTI PENGAMBILAN ==================== -->
+  <div id="modalPhotoPreview" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 p-3 sm:p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="photoPreviewTitle" class="text-sm font-bold text-slate-900">Bukti Pengambilan Invoice</h3>
+        <button id="btnClosePhotoPreview" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 bg-slate-50">
+        <img id="photoPreviewImg" src="" alt="Bukti Pengambilan" class="w-full max-h-[65vh] object-contain rounded-xl border border-slate-200 bg-white" />
+        <p id="photoPreviewMeta" class="text-xs text-slate-600 text-center font-medium"></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium items-center gap-2.5 border border-slate-700">
     <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
@@ -605,11 +684,331 @@
     // ==================== GOOGLE APPS SCRIPT SOURCE CODE ====================
     const GAS_CODE_TEMPLATE = `// Tempel kode ini di file Code.gs (Google Sheets > Extensions > Apps Script)
 const SHEET_NAME = 'Invoices';
+const INPUT_SHEET_NAME = 'Input Cepat';
+const REKAP_SHEET_NAME = 'Rekap';
 const HEADERS = [
   'id', 'noProject', 'projectName', 'finishDate', 'subcont',
   'remarks', 'dateIn', 'dateOut', 'durasi', 'revDateIn', 'revDateOut',
-  'revDurasi', 'noInvoice', 'posisi', 'status', 'notes', 'updatedAt'
+  'revDurasi', 'noInvoice', 'posisi', 'status', 'notes', 'updatedAt',
+  'pickupStatus', 'pickupBy', 'pickupAt', 'pickupPhoto'
 ];
+
+const STATUS_LIST = [
+  'On Process',
+  'Proses BAST',
+  'PR Tambahan / Annual budget',
+  'PO Tambahan',
+  'Revisi / Kurang Dokumen',
+  'Selesai / Close'
+];
+const POSISI_LIST = ['PPC', 'PL', 'Procurement', 'Receptionist'];
+const STATUS_TO_POSISI_MAP = {
+  'Proses BAST': 'PPC',
+  'PR Tambahan / Annual budget': 'PPC',
+  'PO Tambahan': 'Procurement',
+  'Revisi / Kurang Dokumen': 'PPC',
+  'Selesai / Close': 'Receptionist'
+};
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('BGN DockTrack')
+    .addItem('Rapikan & Urutkan Semua Tabel + Rekap', 'formatSheetTableNow')
+    .addItem('Buat / Segarkan Kotak Input Cepat', 'setupInputSheet')
+    .addToUi();
+}
+
+function calcBusinessDaysGas(d1, d2) {
+  if (!d1 || !d2) return '';
+  const start = d1 instanceof Date ? new Date(d1) : new Date(String(d1).trim());
+  const end = d2 instanceof Date ? new Date(d2) : new Date(String(d2).trim());
+  if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) return '';
+  let count = 0;
+  const cur = new Date(start);
+  while (cur < end) {
+    cur.setDate(cur.getDate() + 1);
+    const day = cur.getDay();
+    if (day !== 0 && day !== 6) count++;
+  }
+  return count;
+}
+
+function formatDateIsoGas(val) {
+  if (!val) return '';
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  return String(val).trim();
+}
+
+function formatSheetAsTable(sheet) {
+  const lastRow = sheet.getLastRow();
+  const numCols = HEADERS.length;
+  sheet.setFrozenRows(1);
+
+  const headerRange = sheet.getRange(1, 1, 1, numCols);
+  headerRange
+    .setValues([HEADERS])
+    .setBackground('#0f172a')
+    .setFontColor('#ffffff')
+    .setFontWeight('bold')
+    .setVerticalAlignment('middle')
+    .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
+
+  if (lastRow > 1) {
+    // Urutkan otomatis berdasarkan noProject (kolom 2), projectName (kolom 3), subcont (kolom 5)
+    const dataRange = sheet.getRange(2, 1, lastRow - 1, numCols);
+    dataRange.sort([
+      { column: 2, ascending: true },
+      { column: 3, ascending: true },
+      { column: 5, ascending: true }
+    ]);
+
+    sheet.getBandings().forEach(b => b.remove());
+    sheet.getRange(1, 1, lastRow, numCols).applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, true, false);
+
+    // Dropdown validasi Status & Posisi langsung di tabel Invoices
+    const posRule = SpreadsheetApp.newDataValidation().requireValueInList(POSISI_LIST, true).setAllowInvalid(true).build();
+    const stRule = SpreadsheetApp.newDataValidation().requireValueInList(STATUS_LIST, true).setAllowInvalid(true).build();
+    sheet.getRange(2, 14, lastRow - 1, 1).setDataValidation(posRule);
+    sheet.getRange(2, 15, lastRow - 1, 1).setDataValidation(stRule);
+    sheet.getRange(2, 20, lastRow - 1, 1).setNumberFormat('yyyy-mm-dd');
+  }
+
+  const tableRange = sheet.getRange(1, 1, Math.max(1, lastRow), numCols);
+  tableRange
+    .setBorder(true, true, true, true, true, true, '#cbd5e1', SpreadsheetApp.BorderStyle.SOLID)
+    .setVerticalAlignment('middle');
+
+  const existingFilter = sheet.getFilter();
+  if (existingFilter) existingFilter.remove();
+  if (lastRow >= 1) {
+    tableRange.createFilter();
+  }
+
+  sheet.autoResizeColumns(1, numCols);
+  if (numCols >= 21) sheet.setColumnWidth(21, 140);
+}
+
+function setupInputSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const invSheet = getOrCreateSheet();
+  let inputSheet = ss.getSheetByName(INPUT_SHEET_NAME);
+  if (!inputSheet) {
+    inputSheet = ss.insertSheet(INPUT_SHEET_NAME, 0);
+  }
+
+  const inputHeaders = [
+    'No Project', 'Nama Project / Kapal', 'Finish Date', 'Subcont', 'Remarks',
+    'Date In (PPC)', 'Date Out (PPC)', 'Revisi In', 'Revisi Out', 'No Invoice',
+    'Status Saat Ini', 'Posisi', 'Catatan', 'SIMPAN KE TABEL'
+  ];
+
+  // Judul kotak input
+  inputSheet.getRange('A1:N1').merge()
+    .setValue('KOTAK INPUT OTOMATIS — Pilih/ketik No Project atau Nama Project (otomatis cocok), lalu centang "SIMPAN KE TABEL" di kolom N')
+    .setBackground('#0f172a')
+    .setFontColor('#ffffff')
+    .setFontWeight('bold')
+    .setFontSize(10)
+    .setVerticalAlignment('middle');
+  inputSheet.setRowHeight(1, 28);
+
+  // Header kolom input (baris 2)
+  inputSheet.getRange(2, 1, 1, inputHeaders.length)
+    .setValues([inputHeaders])
+    .setBackground('#10b981')
+    .setFontColor('#0f172a')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center')
+    .setVerticalAlignment('middle')
+    .setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
+  inputSheet.setRowHeight(2, 30);
+
+  // Kotak baris input (baris 3)
+  const row3 = inputSheet.getRange(3, 1, 1, inputHeaders.length);
+  row3
+    .setBackground('#f8fafc')
+    .setVerticalAlignment('middle')
+    .setBorder(true, true, true, true, true, true, '#0f172a', SpreadsheetApp.BorderStyle.SOLID);
+  inputSheet.setRowHeight(3, 30);
+
+  // Format tanggal & checkbox
+  inputSheet.getRange('F3:I3').setNumberFormat('yyyy-mm-dd');
+  inputSheet.getRange('N3').insertCheckboxes().setHorizontalAlignment('center');
+
+  // Isi dropdown dinamis dari sheet Invoices
+  const invLastRow = invSheet.getLastRow();
+  if (invLastRow > 1) {
+    const invRows = invSheet.getRange(2, 1, invLastRow - 1, HEADERS.length).getValues();
+    const noProjects = [...new Set(invRows.map(r => String(r[1] || '').trim()).filter(Boolean))].sort();
+    const projNames = [...new Set(invRows.map(r => String(r[2] || '').trim()).filter(Boolean))].sort();
+    const subconts = [...new Set(invRows.map(r => String(r[4] || '').trim()).filter(Boolean))].sort();
+
+    if (noProjects.length) {
+      inputSheet.getRange('A3').setDataValidation(
+        SpreadsheetApp.newDataValidation().requireValueInList(noProjects, true).setAllowInvalid(true).build()
+      );
+    }
+    if (projNames.length) {
+      inputSheet.getRange('B3').setDataValidation(
+        SpreadsheetApp.newDataValidation().requireValueInList(projNames, true).setAllowInvalid(true).build()
+      );
+    }
+    if (subconts.length) {
+      inputSheet.getRange('D3').setDataValidation(
+        SpreadsheetApp.newDataValidation().requireValueInList(subconts, true).setAllowInvalid(true).build()
+      );
+    }
+  }
+
+  inputSheet.getRange('K3').setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(STATUS_LIST, true).setAllowInvalid(false).build()
+  );
+  inputSheet.getRange('L3').setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(POSISI_LIST, true).setAllowInvalid(false).build()
+  );
+  if (!inputSheet.getRange('K3').getValue()) inputSheet.getRange('K3').setValue('On Process');
+  if (!inputSheet.getRange('L3').getValue()) inputSheet.getRange('L3').setValue('PPC');
+
+  // Tabel pratinjau urut otomatis tepat di bawah kotak input (baris 5 ke bawah)
+  inputSheet.getRange('A5:N5').merge()
+    .setValue('PRATINJAU TABEL INVOICES (OTOMATIS TERURUT BERDASARKAN NO PROJECT)')
+    .setBackground('#e2e8f0')
+    .setFontColor('#0f172a')
+    .setFontWeight('bold')
+    .setFontSize(9);
+  inputSheet.getRange('A6').setFormula('=IFERROR({Invoices!B1:T1; SORT(Invoices!B2:T, 1, TRUE, 2, TRUE)}, "")');
+
+  inputSheet.autoResizeColumns(1, inputHeaders.length);
+  inputSheet.setColumnWidth(14, 130);
+}
+
+function updateRekapSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const invSheet = getOrCreateSheet();
+  let rekap = ss.getSheetByName(REKAP_SHEET_NAME);
+  if (!rekap) rekap = ss.insertSheet(REKAP_SHEET_NAME);
+  rekap.clear();
+
+  const lastRow = invSheet.getLastRow();
+  const rows = lastRow > 1 ? invSheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues() : [];
+
+  const projects = new Set();
+  const posCounts = { PPC: 0, PL: 0, Procurement: 0, Receptionist: 0, Kosong: 0 };
+  const statusCounts = {};
+  STATUS_LIST.forEach(st => statusCounts[st] = 0);
+
+  let noRevSum = 0, noRevCnt = 0, revSum = 0, revCnt = 0;
+  let readyPickup = 0, pickedUp = 0;
+  const vendorMap = {};
+  const pickupRows = [];
+
+  rows.forEach(r => {
+    if (!r[0]) return;
+    const noProj = String(r[1] || '').trim();
+    const projName = String(r[2] || '').trim();
+    const subcont = String(r[4] || 'LAINNYA').trim().toUpperCase();
+    const durasi = r[8] !== '' && r[8] !== null && !isNaN(Number(r[8])) ? Number(r[8]) : null;
+    const revDateIn = r[9];
+    const revDateOut = r[10];
+    const revDurasi = r[11] !== '' && r[11] !== null && !isNaN(Number(r[11])) ? Number(r[11]) : null;
+    const noInvoice = String(r[12] || '').trim();
+    const posisi = String(r[13] || '').trim();
+    const status = String(r[14] || 'On Process').trim();
+    const pickupStatus = String(r[17] || '').trim();
+    const pickupBy = String(r[18] || '').trim();
+    const pickupAt = formatDateIsoGas(r[19]);
+
+    if (projName) projects.add(projName);
+    if (posCounts[posisi] !== undefined) posCounts[posisi]++;
+    else posCounts.Kosong++;
+
+    statusCounts[status] = (statusCounts[status] || 0) + 1;
+
+    if (!revDateIn && !revDateOut && durasi !== null) {
+      noRevSum += durasi;
+      noRevCnt++;
+    } else if ((revDateIn || revDateOut) && revDurasi !== null) {
+      revSum += revDurasi;
+      revCnt++;
+    }
+
+    if (pickupStatus === 'Sudah Diambil') {
+      pickedUp++;
+      pickupRows.push([noProj, projName, subcont, noInvoice, pickupBy, pickupAt]);
+    } else if (status === 'Selesai / Close') {
+      readyPickup++;
+    }
+
+    if (!vendorMap[subcont]) {
+      vendorMap[subcont] = { total: 0, onProc: 0, bast: 0, alert: 0, ready: 0, picked: 0 };
+    }
+    vendorMap[subcont].total++;
+    if (status === 'On Process') vendorMap[subcont].onProc++;
+    else if (status === 'Proses BAST') vendorMap[subcont].bast++;
+    else if (status === 'Selesai / Close') {
+      if (pickupStatus === 'Sudah Diambil') vendorMap[subcont].picked++;
+      else vendorMap[subcont].ready++;
+    } else {
+      vendorMap[subcont].alert++;
+    }
+  });
+
+  const avgNoRev = noRevCnt ? (noRevSum / noRevCnt).toFixed(1) + ' hari' : '-';
+  const avgRev = revCnt ? (revSum / revCnt).toFixed(1) + ' hari' : '-';
+
+  // Bagian 1: Ringkasan KPI
+  rekap.getRange('A1:B1').merge().setValue('REKAP RINGKASAN BGN DOCKTRACK')
+    .setBackground('#0f172a').setFontColor('#ffffff').setFontWeight('bold');
+  const kpiData = [
+    ['Metrik Rekap', 'Nilai'],
+    ['Total Item Invoice', rows.length],
+    ['Jumlah Kapal / Project', projects.size],
+    ['Rata-rata Durasi (Tanpa Revisi)', avgNoRev],
+    ['Rata-rata Durasi (Ada Revisi)', avgRev],
+    ['Posisi: PPC', posCounts.PPC],
+    ['Posisi: PL', posCounts.PL],
+    ['Posisi: Procurement', posCounts.Procurement],
+    ['Posisi: Receptionist', posCounts.Receptionist],
+    ['Siap Diambil (Selesai)', readyPickup],
+    ['Sudah Diambil Subcont', pickedUp]
+  ];
+  rekap.getRange(2, 1, kpiData.length, 2).setValues(kpiData);
+  rekap.getRange(2, 1, 1, 2).setBackground('#10b981').setFontColor('#0f172a').setFontWeight('bold');
+  rekap.getRange(2, 1, kpiData.length, 2).setBorder(true, true, true, true, true, true, '#cbd5e1', SpreadsheetApp.BorderStyle.SOLID);
+
+  // Bagian 2: Rekap Per Subcont (Kolom D-J)
+  rekap.getRange('D1:J1').merge().setValue('REKAP PER SUBCONT')
+    .setBackground('#0f172a').setFontColor('#ffffff').setFontWeight('bold');
+  const vendorHeaders = [['Subcont', 'Total Item', 'On Process', 'Proses BAST', 'Revisi / PR / PO', 'Siap Diambil', 'Sudah Diambil']];
+  const vendorRows = Object.keys(vendorMap).sort().map(v => {
+    const x = vendorMap[v];
+    return [v, x.total, x.onProc, x.bast, x.alert, x.ready, x.picked];
+  });
+  const vendorTable = vendorHeaders.concat(vendorRows);
+  rekap.getRange(2, 4, vendorTable.length, 7).setValues(vendorTable);
+  rekap.getRange(2, 4, 1, 7).setBackground('#10b981').setFontColor('#0f172a').setFontWeight('bold');
+  rekap.getRange(2, 4, vendorTable.length, 7).setBorder(true, true, true, true, true, true, '#cbd5e1', SpreadsheetApp.BorderStyle.SOLID);
+
+  // Bagian 3: Rekap Pengambilan Invoice (Kolom L-Q)
+  rekap.getRange('L1:Q1').merge().setValue('REKAP PENGAMBILAN INVOICE (SUDAH DIAMBIL)')
+    .setBackground('#0f172a').setFontColor('#ffffff').setFontWeight('bold');
+  const pickupHeaders = [['No Project', 'Nama Project', 'Subcont', 'No Invoice', 'Diambil Oleh', 'Tgl Diambil']];
+  const pickupTable = pickupHeaders.concat(pickupRows.length ? pickupRows : [['-', 'Belum ada invoice diambil', '-', '-', '-', '-']]);
+  rekap.getRange(2, 12, pickupTable.length, 6).setValues(pickupTable);
+  rekap.getRange(2, 12, 1, 6).setBackground('#10b981').setFontColor('#0f172a').setFontWeight('bold');
+  rekap.getRange(2, 12, pickupTable.length, 6).setBorder(true, true, true, true, true, true, '#cbd5e1', SpreadsheetApp.BorderStyle.SOLID);
+
+  rekap.autoResizeColumns(1, 17);
+}
+
+function formatSheetTableNow() {
+  const sheet = getOrCreateSheet();
+  formatSheetAsTable(sheet);
+  setupInputSheet();
+  updateRekapSheet();
+}
 
 function getOrCreateSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -617,9 +1016,150 @@ function getOrCreateSheet() {
   if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS);
-    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+    formatSheetAsTable(sheet);
   }
   return sheet;
+}
+
+function findProjectMatch(invSheet, byColIndex, targetVal) {
+  const lastRow = invSheet.getLastRow();
+  if (lastRow <= 1 || !targetVal) return null;
+  const rows = invSheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
+  const q = String(targetVal).trim().toLowerCase();
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][byColIndex] || '').trim().toLowerCase() === q) {
+      return {
+        noProject: String(rows[i][1] || '').trim(),
+        projectName: String(rows[i][2] || '').trim(),
+        finishDate: String(rows[i][3] || '').trim()
+      };
+    }
+  }
+  return null;
+}
+
+function onEdit(e) {
+  if (!e || !e.range) return;
+  const sheet = e.range.getSheet();
+  const sheetName = sheet.getName();
+  const row = e.range.getRow();
+  const col = e.range.getColumn();
+  const ss = e.source;
+
+  // 1. Otomatisasi pada tab "Input Cepat"
+  if (sheetName === INPUT_SHEET_NAME && row === 3) {
+    const invSheet = getOrCreateSheet();
+    const val = e.range.getValue();
+
+    // Auto-cocok No Project <-> Nama Project & Finish Date
+    if (col === 1 && val) {
+      const m = findProjectMatch(invSheet, 1, val);
+      if (m) {
+        if (m.projectName) sheet.getRange(3, 2).setValue(m.projectName);
+        if (m.finishDate && !sheet.getRange(3, 3).getValue()) sheet.getRange(3, 3).setValue(m.finishDate);
+      }
+    } else if (col === 2 && val) {
+      const m = findProjectMatch(invSheet, 2, val);
+      if (m) {
+        if (m.noProject) sheet.getRange(3, 1).setValue(m.noProject);
+        if (m.finishDate && !sheet.getRange(3, 3).getValue()) sheet.getRange(3, 3).setValue(m.finishDate);
+      }
+    }
+
+    // Auto-mapping Status -> Posisi
+    if (col === 11 && val) {
+      const autoPos = STATUS_TO_POSISI_MAP[String(val).trim()];
+      if (autoPos) sheet.getRange(3, 12).setValue(autoPos);
+    }
+
+    // Revisi Out -> Date Out PPC
+    if (col === 9 && val) {
+      sheet.getRange(3, 7).setValue(val);
+    }
+
+    // Centang kolom N (14) "SIMPAN KE TABEL"
+    if (col === 14 && val === true) {
+      const vals = sheet.getRange(3, 1, 1, 13).getValues()[0];
+      const noProject = String(vals[0] || '').trim();
+      const projectName = String(vals[1] || '').trim();
+      const subcont = String(vals[3] || '').trim().toUpperCase();
+
+      if (!projectName || !subcont) {
+        sheet.getRange(3, 14).setValue(false);
+        ss.toast('Isi minimal Nama Project & Subcont sebelum menyimpan.', 'Input Belum Lengkap', 4);
+        return;
+      }
+
+      const dateIn = formatDateIsoGas(vals[5]);
+      const rawDateOut = formatDateIsoGas(vals[6]);
+      const revDateIn = formatDateIsoGas(vals[7]);
+      const revDateOut = formatDateIsoGas(vals[8]);
+      const dateOut = revDateOut || rawDateOut;
+      const status = String(vals[10] || 'On Process').trim();
+      const posisi = STATUS_TO_POSISI_MAP[status] || String(vals[11] || 'PPC').trim();
+
+      const newInv = {
+        id: 'GS-' + Date.now().toString().slice(-6),
+        noProject,
+        projectName,
+        finishDate: String(vals[2] || '').trim(),
+        subcont,
+        remarks: String(vals[4] || '').trim(),
+        dateIn,
+        dateOut,
+        durasi: calcBusinessDaysGas(dateIn, rawDateOut || dateOut),
+        revDateIn,
+        revDateOut,
+        revDurasi: calcBusinessDaysGas(revDateIn, revDateOut),
+        noInvoice: String(vals[9] || '').trim(),
+        posisi,
+        status,
+        notes: String(vals[12] || '').trim(),
+        updatedAt: new Date().toISOString().slice(0, 10)
+      };
+
+      const rowValues = HEADERS.map(h => newInv[h] !== undefined ? newInv[h] : '');
+      invSheet.appendRow(rowValues);
+      formatSheetAsTable(invSheet);
+
+      // Kosongkan kotak input & refresh dropdown
+      sheet.getRange(3, 1, 1, 13).clearContent();
+      sheet.getRange(3, 11).setValue('On Process');
+      sheet.getRange(3, 12).setValue('PPC');
+      sheet.getRange(3, 14).setValue(false);
+      setupInputSheet();
+      updateRekapSheet();
+      ss.toast('Data ' + subcont + ' (' + (noProject || projectName) + ') masuk ke tabel & diurutkan!', 'Tersimpan', 4);
+    }
+    return;
+  }
+
+  // 2. Otomatisasi edit langsung pada tab "Invoices"
+  if (sheetName === SHEET_NAME && row >= 2) {
+    if (col === 2 || col === 3) {
+      const val = e.range.getValue();
+      if (col === 2 && val && !sheet.getRange(row, 3).getValue()) {
+        const m = findProjectMatch(sheet, 1, val);
+        if (m && m.projectName) sheet.getRange(row, 3).setValue(m.projectName);
+      } else if (col === 3 && val && !sheet.getRange(row, 2).getValue()) {
+        const m = findProjectMatch(sheet, 2, val);
+        if (m && m.noProject) sheet.getRange(row, 2).setValue(m.noProject);
+      }
+      if (!sheet.getRange(row, 1).getValue()) {
+        sheet.getRange(row, 1).setValue('GS-' + Date.now().toString().slice(-6));
+      }
+      sheet.getRange(row, 17).setValue(new Date().toISOString().slice(0, 10));
+      formatSheetAsTable(sheet);
+    } else if (col === 15) {
+      const st = String(e.range.getValue() || '').trim();
+      const autoPos = STATUS_TO_POSISI_MAP[st];
+      if (autoPos) sheet.getRange(row, 14).setValue(autoPos);
+      sheet.getRange(row, 17).setValue(new Date().toISOString().slice(0, 10));
+    } else if (col === 11 && e.range.getValue()) {
+      sheet.getRange(row, 8).setValue(e.range.getValue());
+      sheet.getRange(row, 17).setValue(new Date().toISOString().slice(0, 10));
+    }
+  }
 }
 
 function doGet(e) {
@@ -661,6 +1201,7 @@ function apiUpsertInvoice(inv) {
   try {
     const sheet = getOrCreateSheet();
     const rows = sheet.getDataRange().getValues();
+    if (inv.pickupStatus === 'Sudah Diambil') inv.posisi = '';
     inv.updatedAt = new Date().toISOString();
     let targetRow = -1;
     for (let i = 1; i < rows.length; i++) {
@@ -675,7 +1216,10 @@ function apiUpsertInvoice(inv) {
     } else {
       sheet.appendRow(rowValues);
     }
-    return { ok: true, id: inv.id };
+    formatSheetAsTable(sheet);
+    setupInputSheet();
+    updateRekapSheet();
+    return { ok: true, id: inv.id, sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl() };
   } finally {
     lock.releaseLock();
   }
@@ -688,7 +1232,6 @@ function apiBulkReplaceInvoices(invoices) {
     const sheet = getOrCreateSheet();
     sheet.clearContents();
     sheet.appendRow(HEADERS);
-    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
     const now = new Date().toISOString();
     const batch = (invoices || []).map(inv => {
       inv.updatedAt = now;
@@ -697,7 +1240,10 @@ function apiBulkReplaceInvoices(invoices) {
     if (batch.length > 0) {
       sheet.getRange(2, 1, batch.length, HEADERS.length).setValues(batch);
     }
-    return { ok: true, count: batch.length };
+    formatSheetAsTable(sheet);
+    setupInputSheet();
+    updateRekapSheet();
+    return { ok: true, count: batch.length, sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl() };
   } finally {
     lock.releaseLock();
   }
@@ -769,7 +1315,7 @@ function doPost(e) {
         const savedRole = localStorage.getItem('subcontrack_v4_role');
         state.gasUrl = savedUrl;
         state.sheetUrl = savedSheetUrl;
-        state.invoices = savedInv ? JSON.parse(savedInv) : [...DEFAULT_INVOICES];
+        state.invoices = sortInvoicesByProject(savedInv ? JSON.parse(savedInv) : [...DEFAULT_INVOICES]);
         state.role = savedRole === 'admin' ? 'admin' : null;
       } catch (e) {
         state.invoices = [...DEFAULT_INVOICES];
@@ -809,9 +1355,88 @@ function doPost(e) {
       }
     }
 
+    function sortInvoicesByProject(list) {
+      if (!Array.isArray(list)) return [];
+      return list.sort((a, b) => {
+        const noA = String(a.noProject || '').trim();
+        const noB = String(b.noProject || '').trim();
+        if (noA && !noB) return -1;
+        if (!noA && noB) return 1;
+        const cmpNo = noA.localeCompare(noB, 'id', { numeric: true, sensitivity: 'base' });
+        if (cmpNo !== 0) return cmpNo;
+        const projA = String(a.projectName || '').trim();
+        const projB = String(b.projectName || '').trim();
+        const cmpProj = projA.localeCompare(projB, 'id', { numeric: true, sensitivity: 'base' });
+        if (cmpProj !== 0) return cmpProj;
+        return String(a.subcont || '').localeCompare(String(b.subcont || ''), 'id', { sensitivity: 'base' });
+      });
+    }
+
+    function getUniqueProjectsCatalog() {
+      const map = new Map();
+      state.invoices.forEach(inv => {
+        const noProject = String(inv.noProject || '').trim();
+        const projectName = String(inv.projectName || '').trim();
+        const finishDate = String(inv.finishDate || '').trim();
+        if (!noProject && !projectName) return;
+        const key = `${noProject}||${projectName}`;
+        if (!map.has(key)) {
+          map.set(key, { noProject, projectName, finishDate });
+        }
+      });
+      return [...map.values()].sort((a, b) => {
+        const cmpNo = a.noProject.localeCompare(b.noProject, 'id', { numeric: true, sensitivity: 'base' });
+        if (cmpNo !== 0) return cmpNo;
+        return a.projectName.localeCompare(b.projectName, 'id', { numeric: true, sensitivity: 'base' });
+      });
+    }
+
+    function renderProjectDropdown(type, query) {
+      const ddNo = document.getElementById('dropdownNoProject');
+      const ddName = document.getElementById('dropdownProjectName');
+      const targetEl = type === 'no' ? ddNo : ddName;
+      const otherEl = type === 'no' ? ddName : ddNo;
+      if (!targetEl) return;
+      if (otherEl) otherEl.classList.add('hidden');
+
+      const q = String(query || '').trim().toLowerCase();
+      const catalog = getUniqueProjectsCatalog().filter(p => {
+        if (!q) return true;
+        return p.noProject.toLowerCase().includes(q) || p.projectName.toLowerCase().includes(q);
+      });
+
+      if (catalog.length === 0) {
+        targetEl.classList.add('hidden');
+        return;
+      }
+
+      targetEl.innerHTML = catalog.map(p => `
+        <button type="button"
+          data-pick-no="${escapeHtml(p.noProject)}"
+          data-pick-name="${escapeHtml(p.projectName)}"
+          data-pick-finish="${escapeHtml(p.finishDate)}"
+          class="w-full px-3 py-2 text-left text-xs hover:bg-emerald-50 flex items-center justify-between gap-2 transition">
+          <span class="font-bold text-slate-900 shrink-0">${escapeHtml(type === 'no' ? (p.noProject || '-') : (p.projectName || '-'))}</span>
+          <span class="text-slate-500 truncate text-right">${escapeHtml(type === 'no' ? (p.projectName || '') : (p.noProject || ''))}</span>
+        </button>
+      `).join('');
+      targetEl.classList.remove('hidden');
+    }
+
+    function hideProjectDropdowns() {
+      const ddNo = document.getElementById('dropdownNoProject');
+      const ddName = document.getElementById('dropdownProjectName');
+      if (ddNo) ddNo.classList.add('hidden');
+      if (ddName) ddName.classList.add('hidden');
+    }
+
+    function populateProjectDatalists() {
+      hideProjectDropdowns();
+    }
+
     function saveLocalInvoices() {
       try {
-        localStorage.setItem('subcontrack_v3_invoices', JSON.stringify(state.invoices));
+        localStorage.setItem('subcontrack_v4_invoices', JSON.stringify(state.invoices));
       } catch (e) {}
     }
 
@@ -915,6 +1540,7 @@ function doPost(e) {
     }
 
     function getPosisiBadge(posisi) {
+      if (!posisi || !String(posisi).trim()) return '';
       const map = {
         'PPC': 'bg-sky-50 text-sky-700 border-sky-200',
         'PL': 'bg-violet-50 text-violet-700 border-violet-200',
@@ -922,7 +1548,40 @@ function doPost(e) {
         'Receptionist': 'bg-emerald-50 text-emerald-700 border-emerald-200'
       };
       const cls = map[posisi] || 'bg-slate-100 text-slate-700 border-slate-200';
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cls}">Posisi: ${escapeHtml(posisi || '-')}</span>`;
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cls}">Posisi: ${escapeHtml(posisi)}</span>`;
+    }
+
+    function getPickupBadge(inv) {
+      if (inv.pickupStatus === 'Sudah Diambil') {
+        const meta = [inv.pickupBy, inv.pickupAt].filter(Boolean).join(' • ');
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300" title="${escapeHtml(meta)}">Sudah Diambil${inv.pickupAt ? ' (' + escapeHtml(inv.pickupAt) + ')' : ''}</span>`;
+      }
+      if (inv.status === 'Selesai / Close') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-300">Siap Diambil</span>`;
+      }
+      return '';
+    }
+
+    function compressImageToDataUrl(file, maxWidth = 640, quality = 0.65) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => reject(new Error('File gambar tidak valid'));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+        reader.readAsDataURL(file);
+      });
     }
 
     function getStatusBadge(status) {
@@ -989,7 +1648,7 @@ function doPost(e) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         if (json && json.ok && Array.isArray(json.data)) {
-          state.invoices = json.data;
+          state.invoices = sortInvoicesByProject(json.data);
           if (json.sheetUrl) {
             state.sheetUrl = json.sheetUrl;
             document.getElementById('sheetUrlInput').value = state.sheetUrl;
@@ -1024,7 +1683,12 @@ function doPost(e) {
         });
         const json = await res.json();
         if (json && json.ok) {
-          showToast('Tersimpan ke lokal & Google Sheets.');
+          if (json.sheetUrl) {
+            state.sheetUrl = json.sheetUrl;
+            document.getElementById('sheetUrlInput').value = state.sheetUrl;
+            try { localStorage.setItem('subcontrack_v4_sheet_url', state.sheetUrl); } catch (e) {}
+          }
+          showToast('Tersimpan ke lokal & rekap Google Sheets.');
         } else {
           showToast('Google Sheets merespon error: ' + (json && json.error ? json.error : 'Periksa deploy New version di Apps Script.'));
         }
@@ -1052,7 +1716,12 @@ function doPost(e) {
         });
         const json = await res.json();
         if (json && json.ok) {
-          showToast('Berhasil! ' + (json.count || invoices.length) + ' data masuk ke Google Sheets.');
+          if (json.sheetUrl) {
+            state.sheetUrl = json.sheetUrl;
+            document.getElementById('sheetUrlInput').value = state.sheetUrl;
+            try { localStorage.setItem('subcontrack_v4_sheet_url', state.sheetUrl); } catch (e) {}
+          }
+          showToast('Berhasil! ' + (json.count || invoices.length) + ' data & rekap masuk ke Google Sheets.');
         } else {
           showToast('Gagal simpan ke Google Sheets: ' + (json && json.error ? json.error : 'Pastikan Code.gs sudah pakai versi terbaru & New version.'));
         }
@@ -1163,7 +1832,7 @@ function doPost(e) {
             return;
           }
 
-          state.invoices = parsed;
+          state.invoices = sortInvoicesByProject(parsed);
           saveLocalInvoices();
           renderAll();
           showToast(`Berhasil mengimpor ${parsed.length} item dari "${file.name}".`);
@@ -1260,6 +1929,7 @@ function doPost(e) {
       const cOnProc = state.invoices.filter(i => i.status === 'On Process').length;
       const cBast = state.invoices.filter(i => i.status === 'Proses BAST').length;
       const cDone = state.invoices.filter(i => i.status === 'Selesai / Close').length;
+      const cPickedUp = state.invoices.filter(i => i.pickupStatus === 'Sudah Diambil').length;
       const alertCount = state.invoices.filter(i => ['Revisi / Kurang Dokumen', 'PR Tambahan / Annual budget', 'PO Tambahan'].includes(i.status)).length;
 
       const noRevDurs = state.invoices.filter(i => !i.revDateIn && !i.revDateOut).map(i => getDurationMetrics(i).noRev).filter(v => typeof v === 'number' && Number.isFinite(v));
@@ -1275,7 +1945,8 @@ function doPost(e) {
       document.getElementById('kpiAvgDuration').textContent = `Rata-rata: Tanpa Revisi ${avgNoRev} hr • Ada Revisi ${avgRev} hr`;
       document.getElementById('kpiPosisiSummary').textContent = `PPC: ${cPpc} • PL: ${cPl} • Proc: ${cProc} • Rec: ${cRec}`;
       document.getElementById('kpiBastDoneCount').textContent = cOnProc + cBast + cDone;
-      document.getElementById('kpiDoneSub').textContent = `${cOnProc} On Process • ${cBast} BAST • ${cDone} Selesai`;
+      const cReadyPickup = Math.max(0, cDone - cPickedUp);
+      document.getElementById('kpiDoneSub').textContent = `${cOnProc} On Process • ${cBast} BAST • ${cReadyPickup} Siap Diambil • ${cPickedUp} Diambil`;
       document.getElementById('kpiAlertCount').textContent = alertCount;
 
       // View A: Grouped by Project/Vessel
@@ -1325,6 +1996,8 @@ function doPost(e) {
                     <div class="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap shrink-0">
                       ${getPosisiBadge(inv.posisi)}
                       ${getStatusBadge(inv.status)}
+                      ${getPickupBadge(inv)}
+                      ${inv.pickupPhoto ? `<button type="button" data-photo-id="${escapeHtml(inv.id)}" class="btn-view-photo px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">Lihat Foto</button>` : ''}
                       <button type="button" data-edit-id="${escapeHtml(inv.id)}" class="btn-edit-inv px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
                         Update
                       </button>
@@ -1362,7 +2035,9 @@ function doPost(e) {
               ${inv.revDateIn ? `<div>In: ${escapeHtml(inv.revDateIn)}</div><div>Out: ${escapeHtml(inv.revDateOut || '-')}</div>${getDurationMetrics(inv).hasRev ? `<div class="text-[11px] font-semibold text-rose-600">Rev: ${getDurationMetrics(inv).revOnly !== '' ? getDurationMetrics(inv).revOnly + ' hr' : 'Proses'}${getDurationMetrics(inv).totalWithRev !== '' ? ' • Total: ' + getDurationMetrics(inv).totalWithRev + ' hr' : ''}</div>` : ''}` : '<span class="text-slate-400">-</span>'}
             </td>
             <td class="py-2.5 px-3 align-top space-y-1">
-              <div class="flex flex-wrap gap-1">${getPosisiBadge(inv.posisi)} ${getStatusBadge(inv.status)}</div>
+              <div class="flex flex-wrap gap-1">${getPosisiBadge(inv.posisi)} ${getStatusBadge(inv.status)} ${getPickupBadge(inv)}</div>
+              ${(inv.pickupStatus === 'Sudah Diambil' || inv.pickupBy || inv.pickupAt) ? `<div class="text-[11px] text-emerald-700 font-medium">Diambil: ${escapeHtml(inv.pickupBy || '-')}${inv.pickupAt ? ' (' + escapeHtml(inv.pickupAt) + ')' : ''}</div>` : ''}
+              ${inv.pickupPhoto ? `<button type="button" data-photo-id="${escapeHtml(inv.id)}" class="btn-view-photo text-[11px] font-semibold text-emerald-700 underline hover:text-emerald-900">Lihat Foto Bukti</button>` : ''}
               ${inv.notes ? `<div class="text-[11px] text-slate-500 line-clamp-1">${escapeHtml(inv.notes)}</div>` : ''}
             </td>
             <td class="py-2.5 px-3 align-top text-right whitespace-nowrap">
@@ -1391,7 +2066,11 @@ function doPost(e) {
             ${renderDurationBadges(inv)}
           </div>
           ${inv.notes ? `<p class="text-xs text-slate-700 bg-slate-50 p-2 rounded-lg">${escapeHtml(inv.notes)}</p>` : ''}
-          <div class="flex justify-end pt-1">
+          <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${getPickupBadge(inv)}
+              ${inv.pickupPhoto ? `<button type="button" data-photo-id="${escapeHtml(inv.id)}" class="btn-view-photo px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Lihat Foto</button>` : ''}
+            </div>
             <button type="button" data-edit-id="${escapeHtml(inv.id)}" class="btn-edit-inv px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">
               Update
             </button>
@@ -1401,6 +2080,9 @@ function doPost(e) {
 
       document.querySelectorAll('.btn-edit-inv').forEach(btn => {
         btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-edit-id')));
+      });
+      document.querySelectorAll('.btn-view-photo').forEach(btn => {
+        btn.addEventListener('click', () => openPhotoPreviewModal(btn.getAttribute('data-photo-id')));
       });
 
       renderCharts();
@@ -1524,9 +2206,12 @@ function doPost(e) {
       const alertCount = list.filter(i => ['Revisi / Kurang Dokumen', 'PR Tambahan / Annual budget', 'PO Tambahan'].includes(i.status)).length;
       const procCount = list.filter(i => ['On Process', 'Proses BAST'].includes(i.status)).length;
 
+      const readyPickupCount = list.filter(i => i.status === 'Selesai / Close' && i.pickupStatus !== 'Sudah Diambil').length;
+      const pickedCount = list.filter(i => i.pickupStatus === 'Sudah Diambil').length;
       document.getElementById('subconKpiTotal').textContent = `${list.length} Item`;
       document.getElementById('subconKpiProcess').textContent = `${procCount} Item`;
       document.getElementById('subconKpiAlert').textContent = `${alertCount} Item`;
+      document.getElementById('subconKpiPickup').textContent = `${readyPickupCount} Siap • ${pickedCount} Diambil`;
 
       // Update filter tab styles
       document.querySelectorAll('.subcon-filter-btn').forEach(btn => {
@@ -1541,6 +2226,8 @@ function doPost(e) {
       const filteredList = list.filter(inv => {
         const f = state.activeSubconFilter;
         if (f === 'ALL') return true;
+        if (f === 'PICKUP:READY') return inv.status === 'Selesai / Close' && inv.pickupStatus !== 'Sudah Diambil';
+        if (f === 'PICKUP:DONE') return inv.pickupStatus === 'Sudah Diambil';
         if (f.startsWith('POS:')) return inv.posisi === f.slice(4);
         if (f.startsWith('ST:')) return inv.status === f.slice(3);
         return true;
@@ -1583,14 +2270,44 @@ function doPost(e) {
                 ${escapeHtml(inv.notes)}
               </div>
             ` : ''}
+
+            ${(inv.status === 'Selesai / Close' || inv.pickupStatus === 'Sudah Diambil') ? `
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${getPickupBadge(inv)}
+                  ${inv.pickupBy ? `<span class="text-xs text-slate-600">Diambil oleh: <strong>${escapeHtml(inv.pickupBy)}</strong></span>` : ''}
+                </div>
+                <div class="flex items-center gap-2">
+                  ${inv.pickupPhoto ? `
+                    <button type="button" data-photo-id="${escapeHtml(inv.id)}" class="btn-view-photo inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                      <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                      Lihat Foto
+                    </button>
+                  ` : ''}
+                  ${inv.status === 'Selesai / Close' && inv.pickupStatus !== 'Sudah Diambil' ? `
+                    <button type="button" data-pickup-id="${escapeHtml(inv.id)}" class="btn-pickup-inv inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                      <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                      Konfirmasi Sudah Diambil
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            ` : ''}
           </div>
         `).join('');
       }
+      container.querySelectorAll('.btn-pickup-inv').forEach(btn => {
+        btn.addEventListener('click', () => openPickupModal(btn.getAttribute('data-pickup-id')));
+      });
+      container.querySelectorAll('.btn-view-photo').forEach(btn => {
+        btn.addEventListener('click', () => openPhotoPreviewModal(btn.getAttribute('data-photo-id')));
+      });
       lucide.createIcons();
     }
 
     // ==================== MODAL ADD / EDIT ====================
     function openAddModal(isSubconMode = false) {
+      populateProjectDatalists();
       state.isSubconSubmitMode = isSubconMode;
       document.getElementById('modalFormTitle').textContent = isSubconMode ? 'Lapor / Ajukan Invoice Baru' : 'Catat Item Invoice Baru';
       document.getElementById('formId').value = '';
@@ -1620,6 +2337,7 @@ function doPost(e) {
     }
 
     function openEditModal(id) {
+      populateProjectDatalists();
       const inv = state.invoices.find(i => String(i.id) === String(id));
       if (!inv) return;
       state.isSubconSubmitMode = false;
@@ -1656,16 +2374,67 @@ function doPost(e) {
       document.getElementById('modalForm').classList.remove('flex');
     }
 
+    let pendingPickupPhotoDataUrl = '';
+
+    function openPickupModal(id) {
+      const inv = state.invoices.find(i => String(i.id) === String(id));
+      if (!inv) return;
+      document.getElementById('pickupInvId').value = inv.id;
+      document.getElementById('pickupSummaryText').textContent =
+        `${inv.subcont} • ${inv.noProject ? inv.noProject + ' - ' : ''}${inv.projectName}${inv.noInvoice ? ' • No. Inv: ' + inv.noInvoice : ''}`;
+      document.getElementById('pickupByInput').value = inv.pickupBy || '';
+      document.getElementById('pickupDateInput').value = inv.pickupAt || new Date().toISOString().slice(0, 10);
+      document.getElementById('pickupNotesInput').value = '';
+      document.getElementById('pickupPhotoInput').value = '';
+      pendingPickupPhotoDataUrl = inv.pickupPhoto || '';
+      const wrap = document.getElementById('pickupPhotoPreviewWrap');
+      const img = document.getElementById('pickupPhotoPreviewImg');
+      if (pendingPickupPhotoDataUrl) {
+        img.src = pendingPickupPhotoDataUrl;
+        wrap.classList.remove('hidden');
+      } else {
+        img.src = '';
+        wrap.classList.add('hidden');
+      }
+      const modal = document.getElementById('modalPickup');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePickupModal() {
+      const modal = document.getElementById('modalPickup');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openPhotoPreviewModal(id) {
+      const inv = state.invoices.find(i => String(i.id) === String(id));
+      if (!inv || !inv.pickupPhoto) return;
+      document.getElementById('photoPreviewTitle').textContent = `Bukti Pengambilan — ${inv.subcont} (${inv.projectName})`;
+      document.getElementById('photoPreviewImg').src = inv.pickupPhoto;
+      document.getElementById('photoPreviewMeta').textContent =
+        `Diambil oleh: ${inv.pickupBy || '-'} • Tanggal: ${inv.pickupAt || '-'}${inv.noInvoice ? ' • No. Inv: ' + inv.noInvoice : ''}`;
+      const modal = document.getElementById('modalPhotoPreview');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePhotoPreviewModal() {
+      const modal = document.getElementById('modalPhotoPreview');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     // ==================== EXPORT CSV ====================
     function exportCsv() {
       const rows = getFilteredInvoices();
-      const headers = ['ID', 'No Project', 'Project Name', 'Finish Date', 'Subcont', 'Remarks', 'Date In', 'Date Out', 'Durasi', 'Rev In', 'Rev Out', 'Rev Durasi', 'No Invoice', 'Posisi', 'Status Saat Ini', 'Catatan'];
+      const headers = ['ID', 'No Project', 'Project Name', 'Finish Date', 'Subcont', 'Remarks', 'Date In', 'Date Out', 'Durasi', 'Rev In', 'Rev Out', 'Rev Durasi', 'No Invoice', 'Posisi', 'Status Saat Ini', 'Catatan', 'Status Pengambilan', 'Diambil Oleh', 'Tgl Diambil'];
       const csvLines = [headers.join(',')];
       rows.forEach(r => {
         const cols = [
           r.id, r.noProject, r.projectName, r.finishDate, r.subcont,
           r.remarks, r.dateIn, r.dateOut, r.durasi, r.revDateIn, r.revDateOut, r.revDurasi,
-          r.noInvoice, r.posisi, r.status, r.notes
+          r.noInvoice, r.posisi, r.status, r.notes, r.pickupStatus || '', r.pickupBy || '', r.pickupAt || ''
         ].map(v => `"${String(v !== undefined && v !== null ? v : '').replace(/"/g, '""')}"`);
         csvLines.push(cols.join(','));
       });
@@ -1741,7 +2510,11 @@ function doPost(e) {
         }
       });
 
-      document.getElementById('filterSearch').addEventListener('input', renderAdmin);
+      let searchDebounceTimer = null;
+      document.getElementById('filterSearch').addEventListener('input', () => {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(renderAdmin, 120);
+      });
       document.getElementById('filterPosisi').addEventListener('change', renderAdmin);
       document.getElementById('filterStatus').addEventListener('change', renderAdmin);
       document.getElementById('filterVendor').addEventListener('change', renderAdmin);
@@ -1806,6 +2579,62 @@ function doPost(e) {
         copyTextToClipboard(GAS_CODE_TEMPLATE, 'Kode Code.gs berhasil disalin!');
       });
 
+      // Scrollable Dropdown & Auto-fill No Project <-> Nama Kapal/Project & Finish Date
+      const inputNoProj = document.getElementById('formNoProject');
+      const inputProjName = document.getElementById('formProjectName');
+      const ddNoProj = document.getElementById('dropdownNoProject');
+      const ddProjName = document.getElementById('dropdownProjectName');
+
+      inputNoProj.addEventListener('focus', () => renderProjectDropdown('no', inputNoProj.value));
+      inputNoProj.addEventListener('input', (e) => {
+        renderProjectDropdown('no', e.target.value);
+        const val = e.target.value.trim().toLowerCase();
+        if (!val) return;
+        const match = state.invoices.find(i => String(i.noProject || '').trim().toLowerCase() === val);
+        if (match) {
+          if (match.projectName) inputProjName.value = match.projectName;
+          if (match.finishDate && !document.getElementById('formFinishDate').value) {
+            document.getElementById('formFinishDate').value = match.finishDate;
+          }
+        }
+      });
+
+      inputProjName.addEventListener('focus', () => renderProjectDropdown('name', inputProjName.value));
+      inputProjName.addEventListener('input', (e) => {
+        renderProjectDropdown('name', e.target.value);
+        const val = e.target.value.trim().toLowerCase();
+        if (!val) return;
+        const match = state.invoices.find(i => String(i.projectName || '').trim().toLowerCase() === val);
+        if (match) {
+          if (match.noProject) inputNoProj.value = match.noProject;
+          if (match.finishDate && !document.getElementById('formFinishDate').value) {
+            document.getElementById('formFinishDate').value = match.finishDate;
+          }
+        }
+      });
+
+      [ddNoProj, ddProjName].forEach(dd => {
+        dd.addEventListener('mousedown', (e) => {
+          const btn = e.target.closest('button[data-pick-no]');
+          if (!btn) return;
+          e.preventDefault();
+          inputNoProj.value = btn.getAttribute('data-pick-no') || '';
+          inputProjName.value = btn.getAttribute('data-pick-name') || '';
+          const fin = btn.getAttribute('data-pick-finish') || '';
+          if (fin && !document.getElementById('formFinishDate').value) {
+            document.getElementById('formFinishDate').value = fin;
+          }
+          hideProjectDropdowns();
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#formNoProject') && !e.target.closest('#dropdownNoProject') &&
+            !e.target.closest('#formProjectName') && !e.target.closest('#dropdownProjectName')) {
+          hideProjectDropdowns();
+        }
+      });
+
       // Auto-calc durasi in Modal
       const autoCalcDurasi = () => {
         const dIn = document.getElementById('formDateIn').value;
@@ -1833,6 +2662,19 @@ function doPost(e) {
       // Form Submit
       document.getElementById('btnCloseModalForm').addEventListener('click', closeModal);
       document.getElementById('btnCancelModalForm').addEventListener('click', closeModal);
+      document.getElementById('modalForm').addEventListener('click', (e) => {
+        if (e.target.id === 'modalForm') closeModal();
+      });
+      document.getElementById('modalPickup').addEventListener('click', (e) => {
+        if (e.target.id === 'modalPickup') closePickupModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeModal();
+          closePickupModal();
+          closePhotoPreviewModal();
+        }
+      });
       document.getElementById('invoiceForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const existingId = document.getElementById('formId').value;
@@ -1858,16 +2700,86 @@ function doPost(e) {
 
         if (existingId) {
           const idx = state.invoices.findIndex(i => String(i.id) === String(existingId));
-          if (idx >= 0) state.invoices[idx] = inv;
+          if (idx >= 0) {
+            const prev = state.invoices[idx];
+            inv.pickupStatus = prev.pickupStatus || '';
+            inv.pickupBy = prev.pickupBy || '';
+            inv.pickupAt = prev.pickupAt || '';
+            inv.pickupPhoto = prev.pickupPhoto || '';
+            if (inv.pickupStatus === 'Sudah Diambil' && inv.status === 'Selesai / Close') {
+              inv.posisi = '';
+            }
+            state.invoices[idx] = inv;
+          }
+          else state.invoices.push(inv);
         } else {
-          state.invoices.unshift(inv);
+          state.invoices.push(inv);
         }
+        sortInvoicesByProject(state.invoices);
 
         saveLocalInvoices();
         closeModal();
         renderAll();
         showToast(existingId ? 'Data berhasil diperbarui.' : 'Item baru berhasil dicatat.');
         await pushInvoiceToGoogleSheets(inv);
+      });
+
+      // Pickup & Photo Preview listeners
+      document.getElementById('btnCloseModalPickup').addEventListener('click', closePickupModal);
+      document.getElementById('btnCancelModalPickup').addEventListener('click', closePickupModal);
+      document.getElementById('btnClosePhotoPreview').addEventListener('click', closePhotoPreviewModal);
+      document.getElementById('modalPhotoPreview').addEventListener('click', (e) => {
+        if (e.target.id === 'modalPhotoPreview') closePhotoPreviewModal();
+      });
+
+      document.getElementById('pickupPhotoInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          showToast('Memproses foto...');
+          pendingPickupPhotoDataUrl = await compressImageToDataUrl(file, 640, 0.65);
+          document.getElementById('pickupPhotoPreviewImg').src = pendingPickupPhotoDataUrl;
+          document.getElementById('pickupPhotoPreviewWrap').classList.remove('hidden');
+        } catch (err) {
+          showToast('Gagal memproses foto: ' + err.message);
+        }
+      });
+
+      document.getElementById('btnClearPickupPhoto').addEventListener('click', () => {
+        pendingPickupPhotoDataUrl = '';
+        document.getElementById('pickupPhotoInput').value = '';
+        document.getElementById('pickupPhotoPreviewImg').src = '';
+        document.getElementById('pickupPhotoPreviewWrap').classList.add('hidden');
+      });
+
+      document.getElementById('pickupForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('pickupInvId').value;
+        const idx = state.invoices.findIndex(i => String(i.id) === String(id));
+        if (idx < 0) return;
+
+        const pickupBy = document.getElementById('pickupByInput').value.trim();
+        const pickupAt = document.getElementById('pickupDateInput').value || new Date().toISOString().slice(0, 10);
+        const extraNote = document.getElementById('pickupNotesInput').value.trim();
+        const existingNotes = state.invoices[idx].notes ? state.invoices[idx].notes + ' | ' : '';
+
+        const updatedInv = {
+          ...state.invoices[idx],
+          posisi: '',
+          pickupStatus: 'Sudah Diambil',
+          pickupBy,
+          pickupAt,
+          pickupPhoto: pendingPickupPhotoDataUrl || '',
+          notes: extraNote ? `${existingNotes}Diambil ${pickupBy} (${pickupAt}): ${extraNote}` : state.invoices[idx].notes,
+          updatedAt: new Date().toISOString().slice(0, 10)
+        };
+
+        state.invoices[idx] = updatedInv;
+        saveLocalInvoices();
+        closePickupModal();
+        renderAll();
+        showToast('Konfirmasi pengambilan invoice tersimpan!');
+        await pushInvoiceToGoogleSheets(updatedInv);
       });
 
       // Auth listeners
