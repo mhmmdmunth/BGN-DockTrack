@@ -169,6 +169,11 @@
           </label>
           <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
 
+          <button id="btnSyncToSheet" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition" title="Kirim semua data &amp; status pengambilan terbaru dari aplikasi ke Google Sheet">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+            Sync ke Sheet
+          </button>
+
           <button id="btnOpenSheet" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
             <i data-lucide="external-link" class="w-4 h-4"></i>
             Buka Google Sheet
@@ -929,9 +934,13 @@ function updateRekapSheet() {
     if (!revDateIn && !revDateOut && durasi !== null) {
       noRevSum += durasi;
       noRevCnt++;
-    } else if ((revDateIn || revDateOut) && revDurasi !== null) {
-      revSum += revDurasi;
-      revCnt++;
+    } else if (revDateIn || revDateOut) {
+      const totalRev = (r[6] && revDateOut) ? calcBusinessDaysGas(r[6], revDateOut) : '';
+      const valRev = totalRev !== '' ? Number(totalRev) : revDurasi;
+      if (valRev !== null && !isNaN(valRev)) {
+        revSum += valRev;
+        revCnt++;
+      }
     }
 
     if (pickupStatus === 'Sudah Diambil') {
@@ -2493,6 +2502,13 @@ function doPost(e) {
 
       // Admin Actions
       document.getElementById('btnAddInvoice').addEventListener('click', () => openAddModal(false));
+      document.getElementById('btnSyncToSheet').addEventListener('click', () => {
+        if (!state.gasUrl && !isAppsScriptEnv()) {
+          showToast('URL Apps Script belum terhubung.');
+          return;
+        }
+        pushBulkToGoogleSheets(state.invoices);
+      });
       document.getElementById('btnOpenSheet').addEventListener('click', () => {
         if (state.sheetUrl) {
           window.open(state.sheetUrl, '_blank', 'noopener,noreferrer');
